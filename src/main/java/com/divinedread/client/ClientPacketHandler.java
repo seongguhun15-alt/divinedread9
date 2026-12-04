@@ -14,13 +14,15 @@ public final class ClientPacketHandler {
             case DreadPacket.MUSIC -> ClientDread.playMusic(value != 0);
             case DreadPacket.TIMER -> ClientDread.timerTicks = value;
             case DreadPacket.HUNTED -> ClientDread.hunted = value != 0;
+            case DreadPacket.SCARE_3D -> CameraScare.start(value);
             case DreadPacket.SCARE -> {
                 if (value == DreadPacket.SCARE_TAKEN) {
                     ClientDread.startScare();
                 } else {
+                    CameraScare.stop();
                     ClientDread.playMusic(false);
                     ClientDread.timerTicks = -1;
-                    Minecraft.getInstance().setScreen(new DoomScreen(value == DreadPacket.SCARE_DOOM_DELETE));
+                    Minecraft.getInstance().setScreen(new DoomScreen(value == DreadPacket.SCARE_DOOM_DELETE, !CameraScare.recentlyPlayed()));
                 }
             }
             default -> {

@@ -26,9 +26,10 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,7 +45,20 @@ import java.util.UUID;
 public class HollowGodEntity extends PathfinderMob {
     public static final int PHASE_STARE = 0;
     public static final int PHASE_HUNT = 1;
+    /** Поймал: стоит, срывает квадрат с лица. Живёт REVEAL_TICKS, пока длится 3D-скример. */
+    public static final int PHASE_REVEAL = 2;
     public static final int STARE_TICKS = 30 * 20;
+    public static final int REVEAL_TICKS = 70;
+
+    /** Масштаб модели в рендерере (единица модели = 1/16 блока). */
+    public static final float MODEL_SCALE = 25.0F;
+    /** Центр лица над ногами и вперёд от центра, в блоках (по модели). */
+    public static final double FACE_HEIGHT = 88.5 / 16.0 * MODEL_SCALE;
+    public static final double FACE_FORWARD = 8.6 / 16.0 * MODEL_SCALE;
+    /** Ноги стоят в стороны от центра на столько блоков. */
+    private static final double LEG_OFFSET = 4.5 / 16.0 * MODEL_SCALE;
+    private static final int LEG_RADIUS = 5;
+    private static final int BREAK_HEIGHT = 16;
 
     public static final int MODE_OVERWORLD = 0;
     public static final int MODE_TRIAL = 1;
@@ -58,6 +72,11 @@ public class HollowGodEntity extends PathfinderMob {
     private int phaseTicks;
     private int lostTicks;
     private double targetY = Double.NaN;
+
+    // Только на клиенте: плавность анимаций
+    private float walkAmount;
+    private float prevWalkAmount;
+    private int revealTicks;
 
     public HollowGodEntity(EntityType<? extends HollowGodEntity> type, Level level) {
         super(type, level);
@@ -117,6 +136,17 @@ public class HollowGodEntity extends PathfinderMob {
         super.tick();
         this.setDeltaMovement(Vec3.ZERO);
         if (this.level().isClientSide) {
+            prevWalkAmount = walkAmount;
+            walkAmount = Mth.approach(walkAmount, getPhase() == PHASE_HUNT ? 1.0F : 0.0F, 0.08F);
+            revealTicks = getPhase() == PHASE_REVEAL ? revealTicks + 1 : 0;
+            return;
+        }
+
+        if (getPhase() == PHASE_REVEAL) {
+            setXRot(0.0F);
+            if (++phaseTicks >= REVEAL_TICKS) {
+                discard();
+            }
             return;
         }
 
@@ -152,17 +182,20 @@ public class HollowGodEntity extends PathfinderMob {
         }
 
         moveTowards(target);
-        if (phaseTicks % 16 == 0) {
+        if (phaseTicks % 29 == 0) {
             this.level().playSound(null, getX(), getY(), getZ(), ModSounds.STEP.get(), SoundSource.HOSTILE,
-                    4.0F, 0.75F + this.random.nextFloat() * 0.1F);
+                    16.0F, 0.6F + this.random.nextFloat() * 0.1F);
         }
         if (hasCaught(target)) {
+            setPhase(PHASE_REVEAL);
+            phaseTicks = 0;
+            faceTarget(target);
+            setXRot(0.0F);
             if (mode == MODE_OVERWORLD) {
-                HollowGodEvent.onCaught(target);
+                HollowGodEvent.onCaught(target, this);
             } else {
-                GodUsTrial.onCaught(target);
+                GodUsTrial.onCaught(target, this);
             }
-            discard();
         }
     }
 
@@ -226,30 +259,41 @@ public class HollowGodEntity extends PathfinderMob {
         }
     }
 
+    /** Ломает только то, что на уровне ног (до колен): выше великан просто проходит сквозь. */
     private void breakBlocksInWay() {
-        AABB box = getBoundingBox().inflate(0.45, 0.0, 0.45);
-        int minX = Mth.floor(box.minX);
-        int maxX = Mth.floor(box.maxX);
-        int minY = Mth.floor(box.minY + 0.05);
-        int maxY = Mth.floor(box.maxY);
-        int minZ = Mth.floor(box.minZ);
-        int maxZ = Mth.floor(box.maxZ);
+        float yaw = getYRot() * Mth.DEG_TO_RAD;
+        double rightX = Mth.cos(yaw);
+        double rightZ = Mth.sin(yaw);
+        int minY = Mth.floor(getY() + 0.05);
         int broken = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int y = minY; y <= maxY; y++) {
-            for (int x = minX; x <= maxX; x++) {
-                for (int z = minZ; z <= maxZ; z++) {
-                    pos.set(x, y, z);
-                    BlockState state = this.level().getBlockState(pos);
-                    if (state.isAir() || state.getBlock() instanceof LiquidBlock) {
-                        continue;
-                    }
-                    if (state.getDestroySpeed(this.level(), pos) < 0.0F || state.is(ModBlocks.GOD_US_EXIT.get())) {
-                        continue;
-                    }
-                    this.level().destroyBlock(pos.immutable(), false);
-                    if (++broken >= 48) {
-                        return;
+        for (int side = -1; side <= 1; side += 2) {
+            int cx = Mth.floor(getX() + rightX * LEG_OFFSET * side);
+            int cz = Mth.floor(getZ() + rightZ * LEG_OFFSET * side);
+            for (int y = minY; y < minY + BREAK_HEIGHT; y++) {
+                for (int x = cx - LEG_RADIUS; x <= cx + LEG_RADIUS; x++) {
+                    for (int z = cz - LEG_RADIUS; z <= cz + LEG_RADIUS; z++) {
+                        int dx = x - cx;
+                        int dz = z - cz;
+                        if (dx * dx + dz * dz > LEG_RADIUS * LEG_RADIUS) {
+                            continue;
+                        }
+                        pos.set(x, y, z);
+                        BlockState state = this.level().getBlockState(pos);
+                        if (state.isAir() || state.getBlock() instanceof LiquidBlock) {
+                            continue;
+                        }
+                        if (state.getDestroySpeed(this.level(), pos) < 0.0F || state.is(ModBlocks.GOD_US_EXIT.get())) {
+                            continue;
+                        }
+                        if (broken % 6 == 0) {
+                            this.level().destroyBlock(pos.immutable(), false); // с частицами и звуком
+                        } else {
+                            this.level().setBlock(pos.immutable(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                        }
+                        if (++broken >= 220) {
+                            return;
+                        }
                     }
                 }
             }
@@ -259,7 +303,36 @@ public class HollowGodEntity extends PathfinderMob {
     private boolean hasCaught(Player target) {
         double dx = target.getX() - getX();
         double dz = target.getZ() - getZ();
-        return dx * dx + dz * dz < 2.4 * 2.4 && Math.abs(target.getY() - getY()) < 6.0;
+        return dx * dx + dz * dz < 10.0 * 10.0 && Math.abs(target.getY() - getY()) < 24.0;
+    }
+
+    // ------------------------------------------------------------------ для клиента
+
+    /** 0..1: насколько он сейчас идёт (плавно). */
+    public float walkBlend(float partialTick) {
+        return Mth.lerp(partialTick, prevWalkAmount, walkAmount);
+    }
+
+    /** 0..1: прогресс срывания квадрата с лица. */
+    public float revealProgress(float partialTick) {
+        if (getPhase() != PHASE_REVEAL) {
+            return 0.0F;
+        }
+        return Mth.clamp((revealTicks + partialTick) / 40.0F, 0.0F, 1.0F);
+    }
+
+    /** Мировая точка центра лица (для камеры скримера). */
+    public Vec3 facePosition(float partialTick) {
+        float yaw = Mth.lerp(partialTick, this.yRotO, this.getYRot()) * Mth.DEG_TO_RAD;
+        double x = Mth.lerp(partialTick, this.xo, this.getX()) - Mth.sin(yaw) * FACE_FORWARD;
+        double z = Mth.lerp(partialTick, this.zo, this.getZ()) + Mth.cos(yaw) * FACE_FORWARD;
+        return new Vec3(x, Mth.lerp(partialTick, this.yo, this.getY()) + FACE_HEIGHT, z);
+    }
+
+    /** Направление, куда он смотрит (горизонтально). */
+    public Vec3 forward(float partialTick) {
+        float yaw = Mth.lerp(partialTick, this.yRotO, this.getYRot()) * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(yaw), 0.0, Mth.cos(yaw));
     }
 
     // ------------------------------------------------------------------ неуязвимость и поведение моба

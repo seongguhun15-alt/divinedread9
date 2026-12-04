@@ -12,10 +12,10 @@ public final class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, DivineDread.MODID);
 
-    /** Пустой Бог: великан ~13 блоков ростом. */
+    /** Пустой Бог: великан ~147 блоков ростом (около 20 деревьев). */
     public static final RegistryObject<EntityType<HollowGodEntity>> HOLLOW_GOD = ENTITIES.register("hollow_god",
             () -> EntityType.Builder.<HollowGodEntity>of(HollowGodEntity::new, MobCategory.MONSTER)
-                    .sized(2.6F, 13.0F)
+                    .sized(9.0F, 148.0F)
                     .fireImmune()
                     .clientTrackingRange(16)
                     .updateInterval(2)

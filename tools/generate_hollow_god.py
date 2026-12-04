@@ -25,8 +25,26 @@ def save(img, *parts):
 
 
 # ======================================================================
-#  Сущность: 256x128, раскладка UV совпадает с HollowGodModel.java
+#  Сущность. Раскладка UV в единицах модели (256x128), PNG в 4 раза детальнее (1024x512):
+#  каждая единица модели = мини-блок 4x4 пикселя, поэтому великан выглядит собранным из блоков.
 # ======================================================================
+UV_LAYOUT = {  # имя: (u, v, w, h, d) - совпадает с HollowGodModel.java
+    'arm_l': (0, 0, 6, 24, 6), 'arm_r': (24, 0, 6, 24, 6),
+    'thigh_l': (48, 0, 5, 24, 5), 'thigh_r': (68, 0, 5, 24, 5),
+    'fore_l': (88, 0, 5, 22, 5), 'fore_r': (108, 0, 5, 22, 5),
+    'shin_l': (128, 0, 4, 22, 4), 'shin_r': (144, 0, 4, 22, 4),
+    'chest': (160, 0, 18, 16, 9), 'head': (0, 30, 14, 11, 14), 'censor': (56, 30, 16, 16, 1),
+    'shoulders': (90, 30, 24, 6, 10), 'waist': (158, 30, 12, 8, 7), 'hump': (196, 30, 14, 10, 5),
+    'jaw': (0, 55, 13, 3, 12), 'tether': (50, 55, 1, 12, 1), 'backchain': (54, 55, 1, 10, 1),
+    'foot_l': (58, 55, 5, 4, 6), 'foot_r': (80, 55, 5, 4, 6), 'horn1': (102, 55, 3, 7, 3),
+    'neck': (114, 55, 4, 5, 4), 'cuff_l': (130, 55, 6, 3, 6), 'cuff_r': (154, 55, 6, 3, 6),
+    'palm_l': (178, 55, 6, 5, 4), 'palm_r': (198, 55, 6, 5, 4), 'finger': (218, 55, 1, 8, 1),
+    'wristchain': (222, 55, 1, 6, 1), 'horn2': (226, 55, 2, 4, 2), 'thumb': (234, 55, 1, 5, 1),
+    'rib': (0, 70, 15, 1, 1),
+}
+PX = 4  # пикселей на единицу модели
+
+
 def box_faces(u, v, w, h, d):
     """Прямоугольники граней куба в развёртке Minecraft: (имя, x, y, ширина, высота)."""
     return [
@@ -38,119 +56,213 @@ def box_faces(u, v, w, h, d):
         ('south', u + d + w + d, v + d, w, h),
     ]
 
-
-def paint_flesh_stone(img, rect, rng, moss=0.07, blood=0.05):
-    _, x0, y0, w, h = rect
-    for y in range(y0, y0 + h):
-        for x in range(x0, x0 + w):
-            base = (58, 54, 57) if (x * 7 + y * 3) % 11 else (50, 47, 50)
-            c = shade(base, rng.randint(-9, 9))
-            r = rng.random()
-            if r < moss:
-                c = shade((58, 88, 36), rng.randint(-14, 10))
-            elif r < moss + blood:
-                c = shade((112, 18, 22), rng.randint(-20, 14))
-            elif r < moss + blood + 0.02:
-                c = (178, 34, 30)  # искры, как редстоун на скриншоте
-            img.set(x, y, c)
-    # потёки крови сверху вниз
-    for _ in range(max(1, w // 4)):
-        sx = x0 + rng.randrange(w)
-        start = y0 + rng.randrange(max(1, h // 2))
-        for y in range(start, min(y0 + h, start + rng.randint(3, 10))):
-            img.set(sx, y, shade((96, 10, 14), rng.randint(-10, 10)))
-    # клочья мха
-    for _ in range(max(1, (w * h) // 60)):
-        cx, cy = x0 + rng.randrange(w), y0 + rng.randrange(h)
-        for dx in range(-1, 2):
-            for dy in range(-1, 2):
-                if x0 <= cx + dx < x0 + w and y0 <= cy + dy < y0 + h and rng.random() < 0.7:
-                    img.set(cx + dx, cy + dy, shade((70, 104, 44), rng.randint(-16, 8)))
+BLOCKS = {
+    'deepslate': ((56, 56, 62), 7),
+    'blackstone': ((42, 38, 44), 6),
+    'tuff': ((70, 70, 66), 7),
+    'moss': ((70, 104, 42), 12),
+    'moss_dark': ((52, 80, 34), 10),
+    'wart': ((118, 20, 24), 12),
+    'crimson': ((92, 16, 26), 10),
+    'redstone': ((176, 28, 22), 16),
+    'mud': ((66, 50, 40), 8),
+    'bone': ((196, 186, 160), 8),
+    'iron': ((60, 62, 68), 6),
+    'claw': ((64, 56, 52), 8),
+}
 
 
-def paint_box(img, u, v, w, h, d, painter, rng, **kw):
-    for rect in box_faces(u, v, w, h, d):
-        painter(img, rect, rng, **kw)
+def mini_block(img, x0, y0, kind, rng):
+    """Клетка 4x4 в стиле блока Minecraft: шум, светлая кромка сверху-слева, тёмная снизу-справа."""
+    base, amp = BLOCKS[kind]
+    for dy in range(PX):
+        for dx in range(PX):
+            c = shade(base, rng.randint(-amp, amp))
+            if dx == 0 or dy == 0:
+                c = shade(c, 10)
+            elif dx == PX - 1 or dy == PX - 1:
+                c = shade(c, -14)
+            img.set(x0 + dx, y0 + dy, c)
+    if kind == 'redstone':
+        img.set(x0 + 1 + rng.randint(0, 1), y0 + 1 + rng.randint(0, 1), (255, 70, 50))
+    if kind in ('moss', 'moss_dark') and rng.random() < 0.5:
+        img.set(x0 + rng.randint(0, 3), y0 + PX - 1, (40, 70, 26))
 
 
-def paint_solid(img, rect, rng, color=(40, 40, 44), amp=6):
-    _, x0, y0, w, h = rect
-    for y in range(y0, y0 + h):
-        for x in range(x0, x0 + w):
-            img.set(x, y, shade(color, rng.randint(-amp, amp)))
+def body_material(face, ux, uy, w, h, rng, moss, blood):
+    """Какой блок в клетке: верх - мох, низ - грязь, по телу пятна крови и наросты."""
+    r = rng.random()
+    t = uy / max(1, h - 1)  # 0 сверху грани, 1 снизу
+    if face == 'up':
+        return 'moss' if r < 0.55 + moss else ('moss_dark' if r < 0.8 else 'deepslate')
+    if face == 'down':
+        return 'mud' if r < 0.5 else 'blackstone'
+    if r < moss * (1.3 - t):
+        return 'moss' if rng.random() < 0.6 else 'moss_dark'
+    r = rng.random()
+    if r < blood:
+        return rng.choice(('wart', 'crimson', 'wart', 'crimson', 'wart', 'redstone'))
+    if t > 0.85 and rng.random() < 0.35:
+        return 'mud'
+    return rng.choice(('deepslate', 'deepslate', 'blackstone', 'tuff'))
 
 
-def paint_head(img, rect, rng):
-    _, x0, y0, w, h = rect
-    for y in range(y0, y0 + h):
-        for x in range(x0, x0 + w):
-            edge = x in (x0, x0 + w - 1) or y in (y0, y0 + h - 1)
-            c = (214, 214, 210) if edge else (240, 240, 236)
-            img.set(x, y, shade(c, rng.randint(-3, 3)))
+def faces_of(name):
+    u, v, w, h, d = UV_LAYOUT[name]
+    return [(f, x, y, fw, fh) for f, x, y, fw, fh in box_faces(u, v, w, h, d)]
 
 
-def paint_chain(img, rect, rng):
-    _, x0, y0, w, h = rect
-    for y in range(y0, y0 + h):
-        for x in range(x0, x0 + w):
-            k = (y - y0) % 4
-            if k == 3:
-                img.set(x, y, (0, 0, 0, 0))  # просвет между звеньями
-            else:
-                c = (78, 80, 88) if k == 1 else (50, 52, 58)
-                img.set(x, y, shade(c, rng.randint(-5, 5)))
+def paint_body(img, name, rng, moss=0.12, blood=0.08):
+    for face, x0, y0, fw, fh in faces_of(name):
+        for uy in range(fh):
+            for ux in range(fw):
+                kind = body_material(face, ux, uy, fw, fh, rng, moss, blood)
+                mini_block(img, (x0 + ux) * PX, (y0 + uy) * PX, kind, rng)
+        # потёки крови по вертикали на боковых гранях
+        if face not in ('up', 'down') and fh > 4:
+            for _ in range(max(1, fw // 3)):
+                sx = (x0 + rng.randrange(fw)) * PX + rng.randrange(PX)
+                sy = (y0 + rng.randrange(max(1, fh // 2))) * PX
+                for yy in range(sy, min((y0 + fh) * PX, sy + rng.randint(8, 30))):
+                    img.set(sx, yy, shade((104, 10, 14), rng.randint(-12, 12)))
+            # свисающие лозы
+            for _ in range(max(1, fw // 4)):
+                sx = (x0 + rng.randrange(fw)) * PX + rng.randrange(PX)
+                for yy in range(y0 * PX, y0 * PX + rng.randint(6, 22)):
+                    if rng.random() < 0.85:
+                        img.set(sx, yy, shade((62, 98, 38), rng.randint(-14, 10)))
 
 
-def paint_bone(img, rect, rng):
-    _, x0, y0, w, h = rect
-    for y in range(y0, y0 + h):
-        for x in range(x0, x0 + w):
-            t = (y - y0) / max(1, h - 1)
-            img.set(x, y, shade(mix((60, 54, 50), (196, 186, 164), t), rng.randint(-6, 6)))
+def paint_solid_blocks(img, name, kind, rng):
+    for face, x0, y0, fw, fh in faces_of(name):
+        for uy in range(fh):
+            for ux in range(fw):
+                mini_block(img, (x0 + ux) * PX, (y0 + uy) * PX, kind, rng)
+
+
+def paint_chain_px(img, name, rng):
+    for face, x0, y0, fw, fh in faces_of(name):
+        for py in range(y0 * PX, (y0 + fh) * PX):
+            k = py % 8
+            for px in range(x0 * PX, (x0 + fw) * PX):
+                edge = px - x0 * PX
+                if k in (6, 7) or (k in (2, 3) and edge in (1, 2)):
+                    img.set(px, py, (0, 0, 0, 0))  # просветы звеньев
+                else:
+                    c = (92, 94, 104) if edge in (0, 1) else (58, 60, 68)
+                    img.set(px, py, shade(c, rng.randint(-6, 6)))
+
+
+def paint_censor(img, rng):
+    """Белый квадрат, которым замазано лицо: мазки белой краски."""
+    for face, x0, y0, fw, fh in faces_of('censor'):
+        for py in range(y0 * PX, (y0 + fh) * PX):
+            stroke = rng.randint(-4, 4)
+            for px in range(x0 * PX, (x0 + fw) * PX):
+                c = 242 + stroke + rng.randint(-3, 3)
+                img.set(px, py, (min(255, c), min(255, c), min(255, c - 4)))
+        # подтёки краски снизу
+        for _ in range(fw // 2):
+            sx = (x0 + rng.randrange(fw)) * PX + rng.randrange(PX)
+            for yy in range((y0 + fh) * PX - rng.randint(3, 10), (y0 + fh) * PX):
+                img.set(sx, yy, (226, 226, 222))
+
+
+def paint_head(img, rng):
+    """Голова: тёмная кожа-камень, на лице - настоящее лицо, спрятанное за квадратом."""
+    paint_body(img, 'head', rng, moss=0.18, blood=0.04)
+    u, v, w, h, d = UV_LAYOUT['head']
+    fx, fy = (u + d) * PX, (v + d) * PX  # лицевая грань 14x11 единиц = 56x44 px
+    W, H = w * PX, h * PX
+    for y in range(H):
+        for x in range(W):
+            c = shade((132, 124, 118), rng.randint(-8, 8))
+            if y < 6:
+                c = shade((70, 64, 60), rng.randint(-6, 6))  # тень от лба
+            img.set(fx + x, fy + y, c)
+    # трещины и вены
+    for _ in range(8):
+        x, y = rng.randrange(W), rng.randrange(H)
+        for _ in range(rng.randint(6, 14)):
+            img.set(fx + x, fy + y, (92, 70, 68))
+            x = max(0, min(W - 1, x + rng.choice((-1, 0, 1))))
+            y = max(0, min(H - 1, y + rng.choice((0, 1))))
+    # глазницы: чёрные провалы, красные зрачки, кровь
+    for ex in (16, 40):
+        for y in range(10, 26):
+            for x in range(ex - 8, ex + 8):
+                ddx, ddy = (x - ex + 0.5) / 7.5, (y - 18) / 7.0
+                if ddx * ddx + ddy * ddy < 1.0:
+                    img.set(fx + x, fy + y, (6, 2, 4))
+        for dx in (-1, 0):
+            for dy in (-1, 0):
+                img.set(fx + ex + dx, fy + 18 + dy, (230, 30, 24))
+        for y in range(25, H):
+            img.set(fx + ex - 2 + (y // 7) % 2, fy + y, (120, 6, 10) if y % 3 else (160, 18, 18))
+    # рот-щель
+    for x in range(14, 42):
+        for y in range(36, 44):
+            if abs(x - 28) < 14 - (y - 36):
+                img.set(fx + x, fy + y, (10, 2, 4))
+    # челюсть: зубы на лицевой грани
+    ju, jv, jw, jh, jd = UV_LAYOUT['jaw']
+    jx, jy = (ju + jd) * PX, (jv + jd) * PX
+    for y in range(jh * PX):
+        for x in range(jw * PX):
+            img.set(jx + x, jy + y, (12, 2, 6))
+    for x in range(2, jw * PX - 2, 3):
+        for y in range(0, 5):
+            img.set(jx + x, jy + y, (214, 204, 182))
+            img.set(jx + x + 1, jy + y, (180, 170, 150) if y < 3 else (12, 2, 6))
 
 
 def entity_textures():
     rng = random.Random(42)
-    tex = Img(256, 128)
-    # ноги
-    paint_box(tex, 0, 0, 5, 34, 5, paint_flesh_stone, rng)
-    paint_box(tex, 20, 0, 5, 34, 5, paint_flesh_stone, rng)
-    # туловище, плечи, таз
-    paint_box(tex, 40, 0, 16, 24, 7, paint_flesh_stone, rng, moss=0.1, blood=0.08)
-    paint_box(tex, 180, 0, 20, 5, 8, paint_flesh_stone, rng, moss=0.16, blood=0.05)
-    paint_box(tex, 86, 0, 12, 4, 6, paint_flesh_stone, rng)
-    # шея, голова, шип
-    paint_box(tex, 96, 10, 3, 2, 3, paint_solid, rng, color=(36, 34, 36))
-    paint_box(tex, 128, 0, 10, 10, 10, paint_head, rng)
-    paint_box(tex, 168, 0, 2, 5, 2, paint_solid, rng, color=(30, 30, 34))
-    # руки
-    for v in (40, 66):
-        paint_box(tex, 0, v, 5, 20, 5, paint_flesh_stone, rng)
-        paint_box(tex, 20, v, 4, 18, 4, paint_flesh_stone, rng, moss=0.06, blood=0.1)
-        paint_box(tex, 36, v, 5, 4, 5, paint_solid, rng, color=(44, 38, 40))
-        paint_box(tex, 56, v, 1, 5, 1, paint_bone, rng)
-    # цепи
-    for u in (120, 124, 128, 132, 136, 140):
-        paint_box(tex, u, 20, 1, 60, 1, paint_chain, rng)
+    W, H = 256 * PX, 128 * PX
+    tex = Img(W, H)
+    for name in ('thigh_l', 'thigh_r', 'shin_l', 'shin_r', 'arm_l', 'arm_r', 'fore_l', 'fore_r'):
+        paint_body(tex, name, rng, moss=0.08, blood=0.07)
+    paint_body(tex, 'chest', rng, moss=0.12, blood=0.16)
+    paint_body(tex, 'waist', rng, moss=0.06, blood=0.12)
+    paint_body(tex, 'shoulders', rng, moss=0.35, blood=0.08)
+    paint_body(tex, 'hump', rng, moss=0.3, blood=0.05)
+    paint_body(tex, 'neck', rng, moss=0.05, blood=0.2)
+    for name in ('foot_l', 'foot_r'):
+        paint_solid_blocks(tex, name, 'mud', rng)
+    for name in ('cuff_l', 'cuff_r'):
+        paint_solid_blocks(tex, name, 'iron', rng)
+    for name in ('palm_l', 'palm_r', 'horn1', 'horn2'):
+        paint_solid_blocks(tex, name, 'blackstone', rng)
+    for name in ('finger', 'thumb'):
+        paint_solid_blocks(tex, name, 'claw', rng)
+        for face, x0, y0, fw, fh in faces_of(name):  # светлые кончики когтей
+            for px in range(x0 * PX, (x0 + fw) * PX):
+                for py in range((y0 + fh) * PX - 4, (y0 + fh) * PX):
+                    tex.set(px, py, (176, 166, 144))
+    paint_solid_blocks(tex, 'rib', 'blackstone', rng)
+    for name in ('tether', 'backchain', 'wristchain'):
+        paint_chain_px(tex, name, rng)
+    paint_head(tex, rng)
+    paint_censor(tex, rng)
     save(tex, 'entity', 'hollow_god.png')
 
-    # Свечение: голова видна в темноте
-    glow = Img(256, 128)
-    for rect in box_faces(128, 0, 10, 10, 10):
-        _, x0, y0, w, h = rect
-        for y in range(y0, y0 + h):
-            for x in range(x0, x0 + w):
-                glow.set(x, y, (120, 120, 118, 255))
+    # Свечение (всегда): белый квадрат светится, как на референсе
+    glow = Img(W, H)
+    for face, x0, y0, fw, fh in faces_of('censor'):
+        for py in range(y0 * PX, (y0 + fh) * PX):
+            for px in range(x0 * PX, (x0 + fw) * PX):
+                glow.set(px, py, (150, 150, 146, 255))
     save(glow, 'entity', 'hollow_god_glow.png')
 
-    # Глаза: две красные щели на лицевой грани (north: u 138..147, v 10..19)
-    eyes = Img(256, 128)
-    fx, fy = 138, 10
-    for x in (2, 3, 6, 7):
-        eyes.set(fx + x, fy + 4, (255, 40, 30))
-        eyes.set(fx + x, fy + 5, (200, 10, 10))
-    for y in range(6, 10):  # кровавая слеза
-        eyes.set(fx + 2, fy + y, (150, 0, 0) if y % 2 else (110, 0, 0))
+    # Глаза (охота и раскрытие): красные зрачки на настоящем лице
+    eyes = Img(W, H)
+    u, v, w, h, d = UV_LAYOUT['head']
+    fx, fy = (u + d) * PX, (v + d) * PX
+    for ex in (16, 40):
+        for dx in range(-3, 3):
+            for dy in range(-3, 3):
+                if dx * dx + dy * dy < 9:
+                    eyes.set(fx + ex + dx, fy + 18 + dy, (255, 40, 24) if dx * dx + dy * dy < 3 else (140, 0, 0))
     save(eyes, 'entity', 'hollow_god_eyes.png')
 
 

@@ -49,6 +49,7 @@ public final class DreadOverlays {
 
     /** Скример: лицо во весь экран, тряска, красные вспышки. */
     public static void renderScare(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
+        CameraScare.renderOverlay(g, width, height, partialTick);
         int ticks = ClientDread.scareTicks();
         if (ticks <= 0) {
             return;

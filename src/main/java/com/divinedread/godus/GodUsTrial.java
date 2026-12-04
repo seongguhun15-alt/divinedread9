@@ -50,7 +50,9 @@ public final class GodUsTrial {
     public static final int GROUND_Y = 44;
 
     private static final String KEY = "divinedread_trial";
-    private static final int DOOM_KILL_DELAY = 160; // после финального экрана (150 тиков)
+    /** 3D-скример длится столько тиков, потом показывается финальный экран. */
+    private static final int SCARE_TICKS = 62;
+    private static final int DOOM_KILL_DELAY = SCARE_TICKS + 160; // после финального экрана (150 тиков)
 
     /** Игрок -> текущий охотник. Не сохраняется: после перезапуска охотник создаётся заново. */
     private static final Map<UUID, UUID> HUNTERS = new HashMap<>();
@@ -274,20 +276,32 @@ public final class GodUsTrial {
         HollowGodEvent.resetCountdown(player);
     }
 
-    /** Охотник догнал игрока, или игрок погиб в God Us. */
+    /** Игрок погиб в God Us: без 3D-скримера, сразу финал. */
     public static void onCaught(ServerPlayer player) {
+        onCaught(player, null);
+    }
+
+    /** Охотник догнал игрока: 3D-скример, потом финал. */
+    public static void onCaught(ServerPlayer player, @org.jetbrains.annotations.Nullable HollowGodEntity god) {
         CompoundTag t = trial(player);
         if (t == null || !t.getBoolean("active") || t.getBoolean("doomed")) {
             return;
         }
         t.putBoolean("doomed", true);
-        t.putInt("doomTicks", 0);
-        discardHunter(player);
+        t.putInt("doomTicks", god != null ? 0 : SCARE_TICKS);
+        HUNTERS.remove(player.getUUID()); // сам исчезнет после скримера
+        if (god == null) {
+            discardHunter(player);
+        }
         ModNetwork.send(player, DreadPacket.MUSIC, 0);
         ModNetwork.send(player, DreadPacket.TIMER, -1);
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 400, 9, false, false));
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 4, false, false));
-        sendDoom(player);
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 600, 9, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 4, false, false));
+        if (god != null) {
+            ModNetwork.send(player, DreadPacket.SCARE_3D, god.getId());
+        } else {
+            sendDoom(player);
+        }
     }
 
     /** true, если пойманного игрока ждёт удаление мира (одиночная игра, владелец мира, включено в конфиге). */
@@ -303,11 +317,14 @@ public final class GodUsTrial {
     }
 
     private static void tickDoom(ServerPlayer player, CompoundTag t) {
+        int doomTicks = t.getInt("doomTicks") + 1;
+        t.putInt("doomTicks", doomTicks);
+        if (doomTicks == SCARE_TICKS) {
+            sendDoom(player);
+        }
         if (deletesWorld(player)) {
             return; // мир удалит клиент после финального экрана
         }
-        int doomTicks = t.getInt("doomTicks") + 1;
-        t.putInt("doomTicks", doomTicks);
         if (doomTicks >= DOOM_KILL_DELAY) {
             // На сервере мир не удалить: Он забирает всё, что было при игроке, и его жизнь.
             end(player, t);
@@ -325,7 +342,7 @@ public final class GodUsTrial {
             return;
         }
         if (t.getBoolean("doomed")) {
-            t.putInt("doomTicks", 0);
+            t.putInt("doomTicks", SCARE_TICKS);
             sendDoom(player);
             return;
         }

@@ -1,6 +1,7 @@
 package com.divinedread.client;
 
 import com.divinedread.DivineDread;
+import com.divinedread.entity.HollowGodEntity;
 import com.divinedread.godus.GodUsTrial;
 import com.divinedread.registry.ModParticles;
 import com.divinedread.registry.ModSounds;
@@ -127,6 +128,8 @@ public final class ClientDread {
         if (mc.isPaused()) {
             return;
         }
+        CameraScare.tick();
+        updateShake(mc);
         prevAtmosphere = atmosphere;
         atmosphere = Mth.clamp(atmosphere + (atmosphereOn ? ATMOSPHERE_STEP : -ATMOSPHERE_STEP * 2.0F), 0.0F, 1.0F);
         if (timerTicks > 0 && !hunted) {
@@ -182,7 +185,8 @@ public final class ClientDread {
         }
         float far = event.getFarPlaneDistance();
         float near = event.getNearPlaneDistance();
-        event.setFarPlaneDistance(Mth.lerp(a, far, Math.min(far, sky ? 18.0F : 46.0F)));
+        // Туман редкий: сквозь него должен быть виден силуэт великана ростом 150 блоков
+        event.setFarPlaneDistance(Mth.lerp(a, far, Math.min(far, sky ? 60.0F : 150.0F)));
         event.setNearPlaneDistance(Mth.lerp(a, near, sky ? 0.0F : 1.0F));
         event.setCanceled(true);
     }
@@ -200,7 +204,42 @@ public final class ClientDread {
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        CameraScare.stop();
         reset();
+    }
+
+    // ------------------------------------------------------------------ дрожь земли от шагов великана
+
+    private static float shake;
+    private static float prevShake;
+
+    private static void updateShake(Minecraft mc) {
+        prevShake = shake;
+        shake *= 0.82F;
+        for (HollowGodEntity god : mc.level.getEntitiesOfClass(HollowGodEntity.class,
+                mc.player.getBoundingBox().inflate(160.0))) {
+            if (!god.isHunting()) {
+                continue;
+            }
+            double dist = Math.sqrt(god.distanceToSqr(mc.player));
+            float strength = (float) Math.max(0.0, 1.0 - dist / 140.0);
+            int cycle = god.tickCount % 29; // такт шага, как у звука на сервере
+            if (cycle == 0 && strength > 0.0F) {
+                shake = Math.max(shake, 2.2F * strength);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
+        float s = Mth.lerp((float) event.getPartialTick(), prevShake, shake);
+        if (s < 0.01F) {
+            return;
+        }
+        double t = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0)
+                + event.getPartialTick();
+        event.setPitch(event.getPitch() + (float) Math.sin(t * 2.7) * s * 0.6F);
+        event.setRoll(event.getRoll() + (float) Math.sin(t * 3.3) * s * 0.5F);
     }
 
     private ClientDread() {}

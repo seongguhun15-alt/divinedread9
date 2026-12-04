@@ -34,7 +34,8 @@ import java.util.UUID;
  */
 public final class HollowGodEvent {
     public static final int GATHER_TICKS = 10 * 20;
-    private static final int TAKEN_TICKS = 32;
+    /** Столько длится 3D-скример перед переносом в God Us. */
+    private static final int TAKEN_TICKS = 64;
     private static final String COUNTDOWN = "divinedread_god_countdown";
 
     private enum Stage { GATHERING, PRESENCE, TAKEN }
@@ -84,7 +85,7 @@ public final class HollowGodEvent {
         return active != null && active.stage == Stage.PRESENCE && god.getUUID().equals(active.godId);
     }
 
-    public static void onCaught(ServerPlayer player) {
+    public static void onCaught(ServerPlayer player, HollowGodEntity god) {
         Active active = ACTIVE.get(player.getUUID());
         if (active == null || active.stage != Stage.PRESENCE) {
             return;
@@ -92,10 +93,9 @@ public final class HollowGodEvent {
         active.stage = Stage.TAKEN;
         active.ticks = 0;
         ModNetwork.send(player, DreadPacket.MUSIC, 0);
-        ModNetwork.send(player, DreadPacket.ATMOSPHERE, 0);
-        ModNetwork.send(player, DreadPacket.SCARE, DreadPacket.SCARE_TAKEN);
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 9, false, false));
-        player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
+        ModNetwork.send(player, DreadPacket.SCARE_3D, god.getId());
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, TAKEN_TICKS + 10, 9, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, TAKEN_TICKS + 10, 4, false, false));
     }
 
     /** Каждый тик игрока на сервере. */
@@ -141,6 +141,7 @@ public final class HollowGodEvent {
             case TAKEN -> {
                 if (active.ticks >= TAKEN_TICKS) {
                     ACTIVE.remove(player.getUUID());
+                    ModNetwork.send(player, DreadPacket.ATMOSPHERE, 0);
                     if (player.isAlive()) {
                         GodUsTrial.begin(player);
                     }
@@ -163,7 +164,7 @@ public final class HollowGodEvent {
         }
         lx /= len;
         lz /= len;
-        for (double distance : new double[]{38.0, 30.0, 22.0, 14.0}) {
+        for (double distance : new double[]{82.0, 64.0, 48.0, 32.0}) {
             int x = Mth.floor(player.getX() + lx * distance);
             int z = Mth.floor(player.getZ() + lz * distance);
             if (!level.hasChunkAt(new BlockPos(x, player.getBlockY(), z))) {

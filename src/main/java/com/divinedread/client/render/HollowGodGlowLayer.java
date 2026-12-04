@@ -28,7 +28,7 @@ public class HollowGodGlowLayer extends RenderLayer<HollowGodEntity, HollowGodMo
     public void render(PoseStack poseStack, MultiBufferSource buffers, int light, HollowGodEntity entity,
                        float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
                        float netHeadYaw, float headPitch) {
-        if (huntingOnly && !entity.isHunting()) {
+        if (huntingOnly && !entity.isHunting() && entity.getPhase() != HollowGodEntity.PHASE_REVEAL) {
             return;
         }
         this.getParentModel().renderToBuffer(poseStack, buffers.getBuffer(renderType), 15728640,

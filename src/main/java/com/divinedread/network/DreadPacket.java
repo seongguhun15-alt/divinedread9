@@ -20,6 +20,8 @@ public record DreadPacket(int kind, int value) {
     public static final int HUNTED = 3;
     /** value: один из SCARE_*. */
     public static final int SCARE = 4;
+    /** value: id сущности Пустого Бога; камера летит к его лицу. */
+    public static final int SCARE_3D = 5;
 
     public static final int SCARE_TAKEN = 0;
     public static final int SCARE_DOOM_DELETE = 1;

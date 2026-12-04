@@ -26,21 +26,23 @@ import java.nio.file.Path;
  */
 @OnlyIn(Dist.CLIENT)
 public class DoomScreen extends Screen {
-    private static final int FACE_TICKS = 50;
-    private static final int END_TICKS = 150;
-
+    private final int faceTicks;
+    private final int endTicks;
     private final boolean deleteWorld;
     private int ticks;
     private boolean finished;
 
-    public DoomScreen(boolean deleteWorld) {
+    /** showFace = плоский скример в начале (если 3D-скримера не было, например при гибели). */
+    public DoomScreen(boolean deleteWorld, boolean showFace) {
         super(Component.empty());
         this.deleteWorld = deleteWorld;
+        this.faceTicks = showFace ? 50 : 0;
+        this.endTicks = this.faceTicks + 110;
     }
 
     @Override
     protected void init() {
-        if (ticks == 0) {
+        if (ticks == 0 && faceTicks > 0) {
             Minecraft mc = Minecraft.getInstance();
             mc.getSoundManager().play(new SimpleSoundInstance(ModSounds.SCREAM.get().getLocation(), SoundSource.MASTER,
                     1.0F, 0.85F, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE,
@@ -51,7 +53,7 @@ public class DoomScreen extends Screen {
     @Override
     public void tick() {
         ticks++;
-        if (ticks >= END_TICKS && !finished) {
+        if (ticks >= endTicks && !finished) {
             finished = true;
             finish();
         }
@@ -96,12 +98,12 @@ public class DoomScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         float age = ticks + partialTick;
-        if (ticks < FACE_TICKS) {
-            DreadOverlays.drawFace(g, this.width, this.height, age, ticks < FACE_TICKS - 10 ? 1.0F : 0.3F);
+        if (ticks < faceTicks) {
+            DreadOverlays.drawFace(g, this.width, this.height, age, ticks < faceTicks - 10 ? 1.0F : 0.3F);
             return;
         }
         g.fill(0, 0, this.width, this.height, 0xFF000000);
-        float t = age - FACE_TICKS;
+        float t = age - faceTicks;
         int a1 = (int) (Mth.clamp(t / 20.0F, 0.0F, 1.0F) * 255);
         int a2 = (int) (Mth.clamp((t - 30.0F) / 20.0F, 0.0F, 1.0F) * 255);
         int cy = this.height / 2;

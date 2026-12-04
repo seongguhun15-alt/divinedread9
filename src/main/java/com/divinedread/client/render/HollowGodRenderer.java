@@ -15,10 +15,10 @@ public class HollowGodRenderer extends MobRenderer<HollowGodEntity, HollowGodMod
     private static final ResourceLocation TEXTURE = DivineDread.id("textures/entity/hollow_god.png");
     private static final ResourceLocation GLOW = DivineDread.id("textures/entity/hollow_god_glow.png");
     private static final ResourceLocation EYES = DivineDread.id("textures/entity/hollow_god_eyes.png");
-    private static final float SCALE = 3.0F;
+    private static final float SCALE = HollowGodEntity.MODEL_SCALE;
 
     public HollowGodRenderer(EntityRendererProvider.Context context) {
-        super(context, new HollowGodModel(context.bakeLayer(HollowGodModel.LAYER)), 2.2F);
+        super(context, new HollowGodModel(context.bakeLayer(HollowGodModel.LAYER)), 9.0F);
         this.addLayer(new HollowGodGlowLayer(this, GLOW, false));
         this.addLayer(new HollowGodGlowLayer(this, EYES, true));
     }
@@ -36,6 +36,6 @@ public class HollowGodRenderer extends MobRenderer<HollowGodEntity, HollowGodMod
     /** Великана видно издалека: проверяем только попадание в поле зрения. */
     @Override
     public boolean shouldRender(HollowGodEntity entity, Frustum frustum, double x, double y, double z) {
-        return frustum.isVisible(entity.getBoundingBoxForCulling().inflate(3.0));
+        return frustum.isVisible(entity.getBoundingBoxForCulling().inflate(45.0));
     }
 }
