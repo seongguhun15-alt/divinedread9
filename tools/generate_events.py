@@ -343,7 +343,7 @@ def loot():
         item(m + 'totem_of_undying', 1), item(m + 'golden_sword', 3, extra=ench), item(m + 'emerald', 6, 2, 6),
         item('%s:thorn_crown' % MOD, 2), item('%s:crucifix' % MOD, 2), item(m + 'experience_bottle', 5, 3, 8)]))
     write_json(os.path.join(d, 'choir', 'bunker.json'), chest(3, 6, [
-        item(m + 'bread', 10, 1, 4), item(m + 'cooked_potato', 8, 1, 3), item(m + 'apple', 6, 1, 3),
+        item(m + 'bread', 10, 1, 4), item(m + 'baked_potato', 8, 1, 3), item(m + 'apple', 6, 1, 3),
         item(m + 'torch', 8, 2, 8), item(m + 'string', 6, 1, 4), item(m + 'paper', 6, 1, 5),
         item(m + 'iron_ingot', 4, 1, 3), item(m + 'compass', 2), item(m + 'clock', 2), item(m + 'candle', 5, 1, 3),
         item(m + 'music_disc_11', 1)]))

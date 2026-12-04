@@ -25,7 +25,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:cooked_potato",
+          "name": "minecraft:baked_potato",
           "weight": 8,
           "functions": [
             {
