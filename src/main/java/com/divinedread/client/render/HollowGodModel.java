@@ -20,7 +20,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * цепи-растяжки от плеч к земле, цепи на запястьях и за спиной. Все цепи из звеньев и качаются.
  *
  * Единицы модели: рендерер масштабирует x25, рост ~147 блоков (около 20 деревьев).
- * Раскладка UV совпадает с tools/generate_hollow_god.py (UV_LAYOUT).
+ * Кубы частей генерируются tools/hollow_god_shape.py в HollowGodShape (неряшливая «билдерская» форма).
  */
 @OnlyIn(Dist.CLIENT)
 public class HollowGodModel extends HierarchicalModel<HollowGodEntity> {
@@ -108,83 +108,53 @@ public class HollowGodModel extends HierarchicalModel<HollowGodEntity> {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
 
+        // Кубы каждой части - в HollowGodShape (генерируется tools/hollow_god_shape.py).
         // ---------------- ноги
-        PartDefinition leftThigh = root.addOrReplaceChild("left_thigh", CubeListBuilder.create()
-                .texOffs(48, 0).addBox(-2.5F, 0.0F, -2.5F, 5, 24, 5), PartPose.offset(4.5F, -26.0F, 0.0F));
-        leftThigh.addOrReplaceChild("left_shin", CubeListBuilder.create()
-                .texOffs(128, 0).addBox(-2.0F, 0.0F, -2.0F, 4, 22, 4)
-                .texOffs(58, 55).addBox(-2.5F, 22.0F, -4.0F, 5, 4, 6), PartPose.offset(0.0F, 24.0F, 0.0F));
-        PartDefinition rightThigh = root.addOrReplaceChild("right_thigh", CubeListBuilder.create()
-                .texOffs(68, 0).addBox(-2.5F, 0.0F, -2.5F, 5, 24, 5), PartPose.offset(-4.5F, -26.0F, 0.0F));
-        rightThigh.addOrReplaceChild("right_shin", CubeListBuilder.create()
-                .texOffs(144, 0).addBox(-2.0F, 0.0F, -2.0F, 4, 22, 4)
-                .texOffs(80, 55).addBox(-2.5F, 22.0F, -4.0F, 5, 4, 6), PartPose.offset(0.0F, 24.0F, 0.0F));
+        PartDefinition leftThigh = root.addOrReplaceChild("left_thigh", HollowGodShape.leftThigh(),
+                PartPose.offset(4.5F, -26.0F, 0.0F));
+        leftThigh.addOrReplaceChild("left_shin", HollowGodShape.leftShin(), PartPose.offset(0.0F, 24.0F, 0.0F));
+        PartDefinition rightThigh = root.addOrReplaceChild("right_thigh", HollowGodShape.rightThigh(),
+                PartPose.offset(-4.5F, -26.0F, 0.0F));
+        rightThigh.addOrReplaceChild("right_shin", HollowGodShape.rightShin(), PartPose.offset(0.0F, 24.0F, 0.0F));
 
-        // ---------------- торс
+        // ---------------- торс, шея, голова
         PartDefinition hips = root.addOrReplaceChild("hips", CubeListBuilder.create(), PartPose.offset(0.0F, -26.0F, 0.0F));
-        PartDefinition torso = hips.addOrReplaceChild("torso", CubeListBuilder.create()
-                .texOffs(158, 30).addBox(-6.0F, -8.0F, -3.5F, 12, 8, 7)
-                .texOffs(160, 0).addBox(-9.0F, -24.0F, -4.5F, 18, 16, 9)
-                .texOffs(0, 70).addBox(-7.5F, -21.0F, -5.2F, 15, 1, 1)
-                .texOffs(0, 70).addBox(-7.5F, -17.0F, -5.2F, 15, 1, 1)
-                .texOffs(0, 70).addBox(-7.5F, -13.0F, -5.2F, 15, 1, 1)
-                .texOffs(90, 30).addBox(-12.0F, -28.0F, -5.0F, 24, 6, 10)
-                .texOffs(196, 30).addBox(-7.0F, -27.0F, 2.0F, 14, 10, 5), PartPose.ZERO);
-
-        // ---------------- шея и голова
-        PartDefinition neck = torso.addOrReplaceChild("neck", CubeListBuilder.create()
-                .texOffs(114, 55).addBox(-2.0F, -5.0F, -2.0F, 4, 5, 4), PartPose.offset(0.0F, -28.0F, -1.0F));
-        PartDefinition head = neck.addOrReplaceChild("head", CubeListBuilder.create()
-                .texOffs(0, 30).addBox(-7.0F, -11.0F, -7.0F, 14, 11, 14)
-                .texOffs(102, 55).addBox(-6.0F, -17.0F, -3.0F, 3, 7, 3)
-                .texOffs(226, 55).addBox(-6.5F, -20.0F, -2.5F, 2, 4, 2), PartPose.offset(0.0F, -5.0F, 0.0F));
-        head.addOrReplaceChild("jaw", CubeListBuilder.create()
-                .texOffs(0, 55).addBox(-6.5F, 0.0F, -11.0F, 13, 3, 12), PartPose.offset(0.0F, 0.0F, 4.0F));
-        head.addOrReplaceChild("censor", CubeListBuilder.create()
-                .texOffs(56, 30).addBox(-8.0F, -8.0F, -0.5F, 16, 16, 1), PartPose.offset(0.0F, -5.5F, -7.6F));
+        PartDefinition torso = hips.addOrReplaceChild("torso", HollowGodShape.torso(), PartPose.ZERO);
+        PartDefinition neck = torso.addOrReplaceChild("neck", HollowGodShape.neck(), PartPose.offset(0.0F, -29.0F, -1.5F));
+        PartDefinition head = neck.addOrReplaceChild("head", HollowGodShape.head(), PartPose.offset(0.0F, -4.0F, -1.0F));
+        head.addOrReplaceChild("jaw", HollowGodShape.jaw(), PartPose.offset(0.0F, 0.0F, 4.0F));
+        head.addOrReplaceChild("censor", HollowGodShape.censor(), PartPose.offset(0.0F, -5.5F, -7.6F));
 
         // ---------------- руки
-        PartDefinition rightArm = torso.addOrReplaceChild("right_arm", CubeListBuilder.create()
-                .texOffs(24, 0).addBox(-3.0F, -2.0F, -3.0F, 6, 24, 6), PartPose.offset(-12.5F, -26.0F, 0.0F));
-        PartDefinition rightForearm = rightArm.addOrReplaceChild("right_forearm", CubeListBuilder.create()
-                .texOffs(108, 0).addBox(-2.5F, 0.0F, -2.5F, 5, 22, 5)
-                .texOffs(154, 55).addBox(-3.0F, 16.0F, -3.0F, 6, 3, 6), PartPose.offset(0.0F, 22.0F, 0.0F));
-        PartDefinition rightHand = rightForearm.addOrReplaceChild("right_hand", CubeListBuilder.create()
-                .texOffs(198, 55).addBox(-3.0F, 0.0F, -2.0F, 6, 5, 4)
-                .texOffs(234, 55).addBox(2.5F, 1.0F, -2.5F, 1, 5, 1), PartPose.offset(0.0F, 22.0F, 0.0F));
-        rightHand.addOrReplaceChild("right_fingers", fingers(), PartPose.offset(0.0F, 5.0F, 0.0F));
-        chain(rightForearm, "right_wrist_chain", 222, 55, 6, WRIST_SEGMENTS, PartPose.offset(-3.0F, 18.0F, 0.0F));
+        PartDefinition rightArm = torso.addOrReplaceChild("right_arm", HollowGodShape.rightArm(),
+                PartPose.offset(-13.0F, -26.0F, 0.0F));
+        PartDefinition rightForearm = rightArm.addOrReplaceChild("right_forearm", HollowGodShape.rightForearm(),
+                PartPose.offset(0.0F, 22.0F, 0.0F));
+        PartDefinition rightHand = rightForearm.addOrReplaceChild("right_hand", HollowGodShape.rightHand(),
+                PartPose.offset(0.0F, 22.0F, 0.0F));
+        rightHand.addOrReplaceChild("right_fingers", HollowGodShape.rightFingers(), PartPose.offset(0.0F, 5.0F, 0.0F));
+        chain(rightForearm, "right_wrist_chain", 252, 64, 6, WRIST_SEGMENTS, PartPose.offset(-3.0F, 17.0F, 0.0F));
 
-        PartDefinition leftArm = torso.addOrReplaceChild("left_arm", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-3.0F, -2.0F, -3.0F, 6, 24, 6), PartPose.offset(12.5F, -26.0F, 0.0F));
-        PartDefinition leftForearm = leftArm.addOrReplaceChild("left_forearm", CubeListBuilder.create()
-                .texOffs(88, 0).addBox(-2.5F, 0.0F, -2.5F, 5, 22, 5)
-                .texOffs(130, 55).addBox(-3.0F, 16.0F, -3.0F, 6, 3, 6), PartPose.offset(0.0F, 22.0F, 0.0F));
-        PartDefinition leftHand = leftForearm.addOrReplaceChild("left_hand", CubeListBuilder.create()
-                .texOffs(178, 55).addBox(-3.0F, 0.0F, -2.0F, 6, 5, 4)
-                .texOffs(234, 55).addBox(-3.5F, 1.0F, -2.5F, 1, 5, 1), PartPose.offset(0.0F, 22.0F, 0.0F));
-        leftHand.addOrReplaceChild("left_fingers", fingers(), PartPose.offset(0.0F, 5.0F, 0.0F));
-        chain(leftForearm, "left_wrist_chain", 222, 55, 6, WRIST_SEGMENTS, PartPose.offset(3.0F, 18.0F, 0.0F));
+        PartDefinition leftArm = torso.addOrReplaceChild("left_arm", HollowGodShape.leftArm(),
+                PartPose.offset(13.0F, -26.0F, 0.0F));
+        PartDefinition leftForearm = leftArm.addOrReplaceChild("left_forearm", HollowGodShape.leftForearm(),
+                PartPose.offset(0.0F, 22.0F, 0.0F));
+        PartDefinition leftHand = leftForearm.addOrReplaceChild("left_hand", HollowGodShape.leftHand(),
+                PartPose.offset(0.0F, 22.0F, 0.0F));
+        leftHand.addOrReplaceChild("left_fingers", HollowGodShape.leftFingers(), PartPose.offset(0.0F, 5.0F, 0.0F));
+        chain(leftForearm, "left_wrist_chain", 252, 64, 6, WRIST_SEGMENTS, PartPose.offset(3.0F, 17.0F, 0.0F));
 
         // ---------------- цепи-растяжки и цепи за спиной
-        chain(torso, "left_tether", 50, 55, 12, TETHER_SEGMENTS,
-                PartPose.offsetAndRotation(11.0F, -28.0F, -2.0F, 0.0F, 0.0F, -0.42F));
-        chain(torso, "right_tether", 50, 55, 12, TETHER_SEGMENTS,
-                PartPose.offsetAndRotation(-11.0F, -28.0F, -2.0F, 0.0F, 0.0F, 0.42F));
-        chain(torso, "left_back_chain", 54, 55, 10, BACK_SEGMENTS,
-                PartPose.offsetAndRotation(5.0F, -22.0F, 6.5F, 0.35F, 0.0F, -0.05F));
-        chain(torso, "right_back_chain", 54, 55, 10, BACK_SEGMENTS,
-                PartPose.offsetAndRotation(-5.0F, -22.0F, 6.5F, 0.35F, 0.0F, 0.05F));
+        chain(torso, "left_tether", 244, 64, 12, TETHER_SEGMENTS,
+                PartPose.offsetAndRotation(12.5F, -30.0F, -2.0F, 0.0F, 0.0F, -0.42F));
+        chain(torso, "right_tether", 244, 64, 12, TETHER_SEGMENTS,
+                PartPose.offsetAndRotation(-12.5F, -29.0F, -2.0F, 0.0F, 0.0F, 0.42F));
+        chain(torso, "left_back_chain", 248, 64, 10, BACK_SEGMENTS,
+                PartPose.offsetAndRotation(5.0F, -24.0F, 7.5F, 0.35F, 0.0F, -0.05F));
+        chain(torso, "right_back_chain", 248, 64, 10, BACK_SEGMENTS,
+                PartPose.offsetAndRotation(-5.0F, -24.0F, 7.5F, 0.35F, 0.0F, 0.05F));
 
         return LayerDefinition.create(mesh, 256, 128);
-    }
-
-    private static CubeListBuilder fingers() {
-        CubeListBuilder builder = CubeListBuilder.create();
-        for (float x : new float[]{-2.25F, -0.75F, 0.75F, 2.25F}) {
-            builder.texOffs(218, 55).addBox(x - 0.5F, 0.0F, -1.5F, 1, 8, 1);
-        }
-        return builder;
     }
 
     @Override

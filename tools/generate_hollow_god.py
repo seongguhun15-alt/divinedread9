@@ -862,7 +862,8 @@ def sounds_json():
 
 
 if __name__ == '__main__':
-    entity_textures()
+    import hollow_god_shape
+    hollow_god_shape.build()
     face_texture()
     particle_texture()
     block_textures()

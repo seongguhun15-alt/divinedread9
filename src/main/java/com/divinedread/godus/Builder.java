@@ -6,11 +6,9 @@ import com.divinedread.block.StoneCrossBlock;
 import com.divinedread.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -18,13 +16,10 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.WallBlock;
-import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
-import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -42,7 +37,7 @@ final class Builder {
     /** Отправить клиентам, но не трогать соседей (вода не течёт, ничего не осыпается). */
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
-    final ServerLevel level;
+    final WorldGenLevel level;
     final RandomSource random;
     private final int ox;
     private final int oy;
@@ -50,7 +45,7 @@ final class Builder {
     private final Rotation rotation;
     private final List<BlockPos> connectables = new ArrayList<>();
 
-    Builder(ServerLevel level, RandomSource random, int ox, int oy, int oz, Rotation rotation) {
+    Builder(WorldGenLevel level, RandomSource random, int ox, int oy, int oz, Rotation rotation) {
         this.level = level;
         this.random = random;
         this.ox = ox;
@@ -137,15 +132,16 @@ final class Builder {
                 .setValue(ChestBlock.FACING, facing)
                 .setValue(ChestBlock.TYPE, ChestType.SINGLE)
                 .setValue(ChestBlock.WATERLOGGED, waterlogged));
-        BlockEntity be = level.getBlockEntity(at(x, y, z));
+        BlockPos pos = at(x, y, z);
+        BlockEntity be = level.getBlockEntity(pos);
         if (be instanceof RandomizableContainerBlockEntity container) {
             int slot = random.nextInt(9);
             for (ItemStack extra : extras) {
                 container.setItem(slot, extra);
                 slot = (slot + 7) % container.getContainerSize();
             }
-            container.setLootTable(lootTable, random.nextLong());
         }
+        RandomizableContainerBlockEntity.setLootTable(level, random, pos, lootTable);
     }
 
     @Nullable
@@ -153,37 +149,13 @@ final class Builder {
         return level.getBlockEntity(at(x, y, z));
     }
 
-    /** Табличка на стене. facing - куда смотрит лицевая сторона (локально). */
-    void wallSign(int x, int y, int z, Direction facing, Component... lines) {
-        set(x, y, z, Blocks.DARK_OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, facing));
-        writeSign(x, y, z, lines);
-    }
-
-    /** Отдельно стоящая табличка. facing - куда смотрит лицевая сторона (локально). */
-    void standingSign(int x, int y, int z, Direction facing, Component... lines) {
-        set(x, y, z, Blocks.DARK_OAK_SIGN.defaultBlockState()
-                .setValue(StandingSignBlock.ROTATION, RotationSegment.convertToSegment(facing)));
-        writeSign(x, y, z, lines);
-    }
-
-    private void writeSign(int x, int y, int z, Component... lines) {
-        BlockPos pos = at(x, y, z);
-        if (level.getBlockEntity(pos) instanceof SignBlockEntity sign) {
-            SignText text = new SignText().setColor(DyeColor.LIGHT_GRAY).setHasGlowingText(true);
-            for (int i = 0; i < Math.min(4, lines.length); i++) {
-                text = text.setMessage(i, lines[i]);
-            }
-            sign.setText(text, true);
-            sign.setWaxed(true);
-            sign.setChanged();
-            level.sendBlockUpdated(pos, sign.getBlockState(), sign.getBlockState(), Block.UPDATE_CLIENTS);
-        }
-    }
-
     void lectern(int x, int y, int z, Direction facing, ItemStack book) {
-        set(x, y, z, Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, facing));
-        BlockPos pos = at(x, y, z);
-        LecternBlock.tryPlaceBook(null, level, pos, level.getBlockState(pos), book);
+        set(x, y, z, Blocks.LECTERN.defaultBlockState()
+                .setValue(LecternBlock.FACING, facing)
+                .setValue(LecternBlock.HAS_BOOK, true));
+        if (level.getBlockEntity(at(x, y, z)) instanceof LecternBlockEntity lectern) {
+            lectern.setBook(book);
+        }
     }
 
     void cross(int x, int y, int z, Direction facing) {

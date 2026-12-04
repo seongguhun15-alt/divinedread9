@@ -53,8 +53,8 @@ public class HollowGodEntity extends PathfinderMob {
     /** Масштаб модели в рендерере (единица модели = 1/16 блока). */
     public static final float MODEL_SCALE = 25.0F;
     /** Центр лица над ногами и вперёд от центра, в блоках (по модели). */
-    public static final double FACE_HEIGHT = 88.5 / 16.0 * MODEL_SCALE;
-    public static final double FACE_FORWARD = 8.6 / 16.0 * MODEL_SCALE;
+    public static final double FACE_HEIGHT = 88.5 / 16.0 * MODEL_SCALE; // лицо на 64.5 единицы выше бёдер
+    public static final double FACE_FORWARD = 10.1 / 16.0 * MODEL_SCALE;
     /** Ноги стоят в стороны от центра на столько блоков. */
     private static final double LEG_OFFSET = 4.5 / 16.0 * MODEL_SCALE;
     private static final int LEG_RADIUS = 5;
