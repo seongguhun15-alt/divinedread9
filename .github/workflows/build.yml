@@ -31,3 +31,35 @@ jobs:
         with:
           name: divinedread-jar
           path: build/libs/*.jar
+
+      # Проверка: сервер с модом создаёт новый мир (как кнопка «Создать мир»).
+      - name: Smoke test (create world on a server)
+        timeout-minutes: 20
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt
+          printf "level-name=smoketest\nonline-mode=false\n" > run/server.properties
+          mkfifo console.fifo
+          (gradle runServer --no-daemon < console.fifo > server.log 2>&1; echo "SERVER EXIT $?" >> server.log) &
+          exec 3>console.fifo
+          for i in $(seq 1 180); do
+            if grep -q "Done (" server.log; then sleep 10; echo "divinedread hotel @a" >&3; echo stop >&3; break; fi
+            if grep -qE "SERVER EXIT|Crash report|Encountered an unexpected exception|Failed to start" server.log; then break; fi
+            sleep 5
+          done
+          for i in $(seq 1 60); do grep -q "SERVER EXIT" server.log && break; sleep 2; done
+          exec 3>&-
+          tail -5 server.log
+          # Ошибки в одну аннотацию, чтобы их было видно через API
+          ERR=$(grep -nE "ERROR|Exception|Caused by|\tat |Crash|FAILED|Failed|failed|Done \(|SERVER EXIT" server.log | grep -v "WARN" | head -150 | cut -c1-400 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+          echo "::warning title=server-log::$ERR"
+          if grep -q "Done (" server.log; then echo "World created OK"; else echo "::error::Server did not finish creating the world"; exit 1; fi
+
+      - name: Upload server log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-log
+          path: |
+            server.log
+            run/logs/latest.log
+            run/crash-reports/
