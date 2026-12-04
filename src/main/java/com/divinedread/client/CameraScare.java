@@ -123,9 +123,6 @@ public final class CameraScare {
             stop();
             return;
         }
-        if (ticks == RISE_END) {
-            mc.getSoundManager().play(ClientDread.global(ModSounds.SCREAM.get(), 1.0F));
-        }
 
         Vec3 face = god.facePosition(1.0F);
         Vec3 forward = god.forward(1.0F);

@@ -1,7 +1,11 @@
 package com.divinedread.registry;
 
 import com.divinedread.DivineDread;
+import com.divinedread.entity.AngelEntity;
+import com.divinedread.entity.BaristaEntity;
 import com.divinedread.entity.ChoirMemberEntity;
+import com.divinedread.entity.CrawlerEntity;
+import com.divinedread.entity.WatcherEntity;
 import com.divinedread.entity.FillerEntity;
 import com.divinedread.entity.HollowGodEntity;
 import net.minecraft.world.entity.EntityType;
@@ -26,7 +30,7 @@ public final class ModEntities {
     /** Безликий певчий хоровода. */
     public static final RegistryObject<EntityType<ChoirMemberEntity>> CHOIR_MEMBER = ENTITIES.register("choir_member",
             () -> EntityType.Builder.<ChoirMemberEntity>of(ChoirMemberEntity::new, MobCategory.MISC)
-                    .sized(0.6F, 1.95F)
+                    .sized(0.7F, 2.15F)
                     .clientTrackingRange(10)
                     .build(DivineDread.id("choir_member").toString()));
 
@@ -36,6 +40,19 @@ public final class ModEntities {
                     .sized(0.6F, 2.6F)
                     .clientTrackingRange(8)
                     .build(DivineDread.id("filler").toString()));
+
+    public static final RegistryObject<EntityType<AngelEntity>> ANGEL = ENTITIES.register("angel",
+            () -> EntityType.Builder.<AngelEntity>of(AngelEntity::new, MobCategory.MONSTER)
+                    .sized(0.8F, 2.4F).clientTrackingRange(10).build(DivineDread.id("angel").toString()));
+    public static final RegistryObject<EntityType<CrawlerEntity>> CRAWLER = ENTITIES.register("crawler",
+            () -> EntityType.Builder.<CrawlerEntity>of(CrawlerEntity::new, MobCategory.MONSTER)
+                    .sized(1.0F, 0.8F).clientTrackingRange(8).build(DivineDread.id("crawler").toString()));
+    public static final RegistryObject<EntityType<WatcherEntity>> WATCHER = ENTITIES.register("watcher",
+            () -> EntityType.Builder.<WatcherEntity>of(WatcherEntity::new, MobCategory.MISC)
+                    .sized(0.7F, 3.5F).clientTrackingRange(10).build(DivineDread.id("watcher").toString()));
+    public static final RegistryObject<EntityType<BaristaEntity>> BARISTA = ENTITIES.register("barista",
+            () -> EntityType.Builder.<BaristaEntity>of(BaristaEntity::new, MobCategory.MONSTER)
+                    .sized(0.7F, 2.9F).clientTrackingRange(8).build(DivineDread.id("barista").toString()));
 
     private ModEntities() {}
 }

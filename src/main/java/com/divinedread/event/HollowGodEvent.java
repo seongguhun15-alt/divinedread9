@@ -144,7 +144,12 @@ public final class HollowGodEvent {
                     ACTIVE.remove(player.getUUID());
                     ModNetwork.send(player, DreadPacket.ATMOSPHERE, 0);
                     if (player.isAlive()) {
-                        GodUsTrial.begin(player);
+                        // 50% - God Us, 50% - Forever Hotel
+                        if (player.getRandom().nextBoolean()) {
+                            GodUsTrial.begin(player);
+                        } else {
+                            com.divinedread.hotel.HotelTrial.begin(player);
+                        }
                     }
                 }
             }
@@ -200,7 +205,8 @@ public final class HollowGodEvent {
         if (!DreadConfig.HOLLOW_GOD_ENABLED.get() || player.isSpectator()
                 || (player.isCreative() && !DreadConfig.IN_CREATIVE.get())
                 || player.level().dimension() != Level.OVERWORLD
-                || GodUsTrial.isActive(player)) {
+                || GodUsTrial.isActive(player) || com.divinedread.hotel.HotelTrial.isActive(player)
+                || com.divinedread.godus.ChoirTrial.isActive(player)) {
             return;
         }
         CompoundTag data = PlayerData.persisted(player);

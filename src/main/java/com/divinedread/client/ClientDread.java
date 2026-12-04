@@ -125,7 +125,6 @@ public final class ClientDread {
 
     static void startScare() {
         scareTicks = SCARE_LENGTH;
-        Minecraft.getInstance().getSoundManager().play(global(ModSounds.SCREAM.get(), 1.0F));
     }
 
     /** Звук без позиции, громкость зависит только от «Общей громкости». */
@@ -269,7 +268,7 @@ public final class ClientDread {
             }
             double dist = Math.sqrt(god.distanceToSqr(mc.player));
             float strength = (float) Math.max(0.0, 1.0 - dist / 140.0);
-            int cycle = god.tickCount % 29; // такт шага, как у звука на сервере
+            int cycle = god.tickCount % HollowGodEntity.STEP_TICKS; // такт шага, как у звука на сервере
             if (cycle == 0 && strength > 0.0F) {
                 shake = Math.max(shake, 2.2F * strength);
             }

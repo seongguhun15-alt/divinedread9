@@ -163,13 +163,6 @@ public final class ChoirMaze {
             for (int j = 0; j < GRID; j++) {
                 int x0 = ox + i * CELL;
                 int z0 = oz + j * CELL;
-                boolean lit = random.nextInt(10) < 6;
-                if (lit) {
-                    set(level, x0 + 4, FLOOR_Y + HEIGHT, z0 + 4, Blocks.SEA_LANTERN.defaultBlockState());
-                } else if (random.nextBoolean()) {
-                    set(level, x0 + 4, FLOOR_Y + HEIGHT - 1, z0 + 4, Blocks.LANTERN.defaultBlockState()
-                            .setValue(BlockStateProperties.HANGING, true));
-                }
                 if (i == 0 && j == 0) {
                     startRoom(level, x0, z0);
                 } else if (i == far[0] && j == far[1]) {
@@ -267,7 +260,7 @@ public final class ChoirMaze {
                 wardrobe(level, x0, z0, 1, 7, Direction.NORTH);
                 wardrobe(level, x0, z0, 2, 7, Direction.NORTH);
                 set(level, x0, z0, 6, 1, 7, Blocks.BARREL.defaultBlockState());
-                set(level, x0, z0, 2, 1, 1, Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.LIT, true));
+                set(level, x0, z0, 2, 1, 1, Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.LIT, false));
             }
             case KITCHEN -> {
                 set(level, x0, z0, 1, 1, 1, face(Blocks.SMOKER, Direction.SOUTH));
@@ -293,7 +286,7 @@ public final class ChoirMaze {
                                 .setValue(StairBlock.FACING, Direction.SOUTH).setValue(StairBlock.HALF, Half.BOTTOM));
                     }
                 }
-                set(level, x0, z0, 3, 2, 4, Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.LIT, true));
+                set(level, x0, z0, 3, 2, 4, Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.LIT, false));
                 set(level, x0, z0, 5, 2, 4, Blocks.FLOWER_POT.defaultBlockState());
                 set(level, x0, z0, 1, 1, 1, Blocks.BARREL.defaultBlockState());
                 wardrobe(level, x0, z0, 7, 7, Direction.WEST);
@@ -390,7 +383,7 @@ public final class ChoirMaze {
         if (level.getBlockEntity(new BlockPos(x0 + 1, FLOOR_Y + 1, z0 + 1)) instanceof LecternBlockEntity lectern) {
             lectern.setBook(LoreBooks.note("choir", 3));
         }
-        set(level, x0, z0, 7, 1, 1, Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.LIT, true));
+        set(level, x0, z0, 7, 1, 1, Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.LIT, false));
         wardrobe(level, x0, z0, 1, 7, Direction.EAST);
         bed(level, x0, z0, 7, 6, Blocks.GRAY_BED);
     }
@@ -404,7 +397,6 @@ public final class ChoirMaze {
             set(level, x0, z0, c[0], 2, c[1], Blocks.IRON_BLOCK.defaultBlockState());
         }
         set(level, x0, z0, 4, 3, 4, Blocks.IRON_BLOCK.defaultBlockState());
-        set(level, x0, z0, 4, 4, 4, Blocks.VERDANT_FROGLIGHT.defaultBlockState());
     }
 
     private ChoirMaze() {}

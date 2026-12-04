@@ -4,6 +4,7 @@ import com.divinedread.block.CrucifixBlock;
 import com.divinedread.block.StoneCrossBlock;
 import com.divinedread.config.DreadConfig;
 import com.divinedread.entity.ChoirMemberEntity;
+import com.divinedread.entity.WatcherEntity;
 import com.divinedread.godus.ChoirTrial;
 import com.divinedread.godus.GodUsTrial;
 import com.divinedread.network.DreadPacket;
@@ -42,6 +43,7 @@ import java.util.UUID;
 public final class WorldEvents {
     private static final String CROSS_COUNTDOWN = "divinedread_cross_countdown";
     private static final String CHOIR_COUNTDOWN = "divinedread_choir_countdown";
+    private static final String WATCHER_COUNTDOWN = "divinedread_watcher_countdown";
 
     private static final int DANCE_TICKS = 300;   // 15 секунд хоровода
     private static final int STARE_TICKS = 50;    // все смотрят на игрока
@@ -77,13 +79,17 @@ public final class WorldEvents {
             return;
         }
         if (player.level().dimension() != Level.OVERWORLD || player.isSpectator() || player.isCreative()
-                || GodUsTrial.isActive(player) || ChoirTrial.isActive(player) || HollowGodEvent.isActive(player)) {
+                || GodUsTrial.isActive(player) || ChoirTrial.isActive(player) || HollowGodEvent.isActive(player)
+                || com.divinedread.hotel.HotelTrial.isActive(player)) {
             return;
         }
         CompoundTag data = PlayerData.persisted(player);
         if (DreadConfig.CROSSES_ENABLED.get() && countdown(player, data, CROSS_COUNTDOWN,
                 DreadConfig.CROSSES_MIN_MINUTES.get(), DreadConfig.CROSSES_MAX_MINUTES.get())) {
             spawnCrosses(player);
+        }
+        if (player.level().isNight() && countdown(player, data, WATCHER_COUNTDOWN, 15, 35)) {
+            spawnWatcher(player);
         }
         if (DreadConfig.CHOIR_ENABLED.get() && countdown(player, data, CHOIR_COUNTDOWN,
                 DreadConfig.CHOIR_MIN_MINUTES.get(), DreadConfig.CHOIR_MAX_MINUTES.get())) {
@@ -161,6 +167,36 @@ public final class WorldEvents {
             player.playNotifySound(ModSounds.WHISPER.get(), SoundSource.AMBIENT, 0.35F, 0.7F);
         }
         return placed;
+    }
+
+    // ------------------------------------------------------------------ Наблюдатель
+
+    /** Ночью вдали встаёт Наблюдатель и смотрит на игрока. */
+    public static boolean spawnWatcher(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        RandomSource random = player.getRandom();
+        for (int attempt = 0; attempt < 12; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            double dist = 42 + random.nextDouble() * 18;
+            int x = Mth.floor(player.getX() + Math.cos(angle) * dist);
+            int z = Mth.floor(player.getZ() + Math.sin(angle) * dist);
+            if (!level.hasChunkAt(new BlockPos(x, player.getBlockY(), z))) {
+                continue;
+            }
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            if (!level.getFluidState(new BlockPos(x, y - 1, z)).isEmpty()) {
+                continue;
+            }
+            WatcherEntity watcher = ModEntities.WATCHER.get().create(level);
+            if (watcher == null) {
+                return false;
+            }
+            watcher.moveTo(x + 0.5, y, z + 0.5, 0.0F, 0.0F);
+            watcher.setTarget(player);
+            level.addFreshEntity(watcher);
+            return true;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ хоровод

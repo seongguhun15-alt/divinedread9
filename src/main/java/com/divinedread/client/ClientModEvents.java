@@ -2,7 +2,12 @@ package com.divinedread.client;
 
 import com.divinedread.DivineDread;
 import com.divinedread.client.particle.FaintRainParticle;
+import com.divinedread.client.render.AngelModel;
+import com.divinedread.client.render.BaristaModel;
 import com.divinedread.client.render.ChoirMemberModel;
+import com.divinedread.client.render.CrawlerModel;
+import com.divinedread.client.render.SimpleMobRenderer;
+import com.divinedread.client.render.WatcherModel;
 import com.divinedread.client.render.ChoirMemberRenderer;
 import com.divinedread.client.render.FillerModel;
 import com.divinedread.client.render.FillerRenderer;
@@ -26,6 +31,14 @@ public final class ClientModEvents {
         event.registerEntityRenderer(ModEntities.HOLLOW_GOD.get(), HollowGodRenderer::new);
         event.registerEntityRenderer(ModEntities.CHOIR_MEMBER.get(), ChoirMemberRenderer::new);
         event.registerEntityRenderer(ModEntities.FILLER.get(), FillerRenderer::new);
+        event.registerEntityRenderer(ModEntities.ANGEL.get(), ctx -> new SimpleMobRenderer<>(ctx,
+                new AngelModel(ctx.bakeLayer(AngelModel.LAYER)), DivineDread.id("textures/entity/angel.png"), 0.5F, 1.2F));
+        event.registerEntityRenderer(ModEntities.CRAWLER.get(), ctx -> new SimpleMobRenderer<>(ctx,
+                new CrawlerModel(ctx.bakeLayer(CrawlerModel.LAYER)), DivineDread.id("textures/entity/crawler.png"), 0.5F, 1.0F));
+        event.registerEntityRenderer(ModEntities.WATCHER.get(), ctx -> new SimpleMobRenderer<>(ctx,
+                new WatcherModel(ctx.bakeLayer(WatcherModel.LAYER)), DivineDread.id("textures/entity/watcher.png"), 0.0F, 1.0F));
+        event.registerEntityRenderer(ModEntities.BARISTA.get(), ctx -> new SimpleMobRenderer<>(ctx,
+                new BaristaModel(ctx.bakeLayer(BaristaModel.LAYER)), DivineDread.id("textures/entity/barista.png"), 0.5F, 1.0F));
     }
 
     @SubscribeEvent
@@ -33,6 +46,10 @@ public final class ClientModEvents {
         event.registerLayerDefinition(HollowGodModel.LAYER, HollowGodModel::createBodyLayer);
         event.registerLayerDefinition(ChoirMemberModel.LAYER, ChoirMemberModel::createBodyLayer);
         event.registerLayerDefinition(FillerModel.LAYER, FillerModel::createBodyLayer);
+        event.registerLayerDefinition(AngelModel.LAYER, AngelModel::createBodyLayer);
+        event.registerLayerDefinition(CrawlerModel.LAYER, CrawlerModel::createBodyLayer);
+        event.registerLayerDefinition(WatcherModel.LAYER, WatcherModel::createBodyLayer);
+        event.registerLayerDefinition(BaristaModel.LAYER, BaristaModel::createBodyLayer);
     }
 
     @SubscribeEvent

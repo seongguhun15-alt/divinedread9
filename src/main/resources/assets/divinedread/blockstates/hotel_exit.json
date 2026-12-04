@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "divinedread:block/hotel_exit_closed"
+    },
+    "open=true": {
+      "model": "divinedread:block/hotel_exit_open"
+    }
+  }
+}

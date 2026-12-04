@@ -37,6 +37,7 @@ public class FillerEntity extends PathfinderMob {
     private int lostTicks;
     private int noticeCooldown;
     private Vec3 goal = Vec3.ZERO;
+    private int heardTicks;
 
     public FillerEntity(EntityType<? extends FillerEntity> type, Level level) {
         super(type, level);
@@ -69,10 +70,14 @@ public class FillerEntity extends PathfinderMob {
         }
         setState(State.INVESTIGATE);
         goal = pos;
-        if (noticeCooldown <= 0) {
-            noticeCooldown = 120;
-            player.playNotifySound(ModSounds.FILLER_NOTICE.get(), SoundSource.HOSTILE, 0.8F, 0.9F);
-        }
+    }
+
+    /** Шкала красная: точно знает, где игрок, и идёт прямо к нему. */
+    public void hunt(ServerPlayer player) {
+        setState(State.CHASE);
+        goal = player.position();
+        lostTicks = 0;
+        heardTicks = 3;
     }
 
     private void setState(State next) {
@@ -106,16 +111,19 @@ public class FillerEntity extends PathfinderMob {
 
         if (sees && state != State.CHASE) {
             setState(State.CHASE);
-            player.playNotifySound(ModSounds.FILLER_NOTICE.get(), SoundSource.HOSTILE, 1.0F, 0.6F);
+        }
+        boolean heard = heardTicks > 0;
+        if (heardTicks > 0) {
+            heardTicks--;
         }
         switch (state) {
             case CHASE -> {
-                if (sees) {
+                if (sees || heard) {
                     lostTicks = 0;
                     goal = player.position();
                     getNavigation().moveTo(player, 1.35D);
                     getLookControl().setLookAt(player, 30.0F, 30.0F);
-                    if (dist < 1.5) {
+                    if (dist < 1.5 && !hidden) {
                         ChoirTrial.onFillerCatch(player, this);
                         setState(State.WANDER);
                     }

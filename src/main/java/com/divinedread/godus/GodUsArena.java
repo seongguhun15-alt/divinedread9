@@ -81,7 +81,7 @@ public final class GodUsArena {
     }
 
     /** Постройки, которые появляются при генерации мира God Us. */
-    public enum Kind { HOUSE, TOWER, PYRAMID, WELL, GRAVEYARD, CIRCLE, GALLOWS, THRONE, DECORATION }
+    public enum Kind { HOUSE, TOWER, PYRAMID, WELL, GRAVEYARD, CIRCLE, GALLOWS, THRONE, DECORATION, RANDOM }
 
     /** Построить одну постройку при генерации мира (вызывает GodUsStructureFeature). */
     public static void generate(Kind kind, Builder b) {
@@ -95,6 +95,12 @@ public final class GodUsArena {
             case GALLOWS -> gallows(b);
             case THRONE -> throne(b);
             case DECORATION -> decoration(b, b.random.nextInt(9));
+            case RANDOM -> {
+                // пирамида втрое вероятнее остальных
+                Kind[] pool = {Kind.PYRAMID, Kind.PYRAMID, Kind.PYRAMID, Kind.HOUSE, Kind.TOWER, Kind.WELL,
+                        Kind.GRAVEYARD, Kind.CIRCLE, Kind.GALLOWS, Kind.THRONE};
+                generate(pool[b.random.nextInt(pool.length)], b);
+            }
         }
     }
 

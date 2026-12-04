@@ -41,16 +41,6 @@ public class DoomScreen extends Screen {
     }
 
     @Override
-    protected void init() {
-        if (ticks == 0 && faceTicks > 0) {
-            Minecraft mc = Minecraft.getInstance();
-            mc.getSoundManager().play(new SimpleSoundInstance(ModSounds.SCREAM.get().getLocation(), SoundSource.MASTER,
-                    1.0F, 0.85F, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE,
-                    0.0, 0.0, 0.0, true));
-        }
-    }
-
-    @Override
     public void tick() {
         ticks++;
         if (ticks >= endTicks && !finished) {

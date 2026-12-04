@@ -27,35 +27,39 @@ public class ChoirMemberModel extends HierarchicalModel<ChoirMemberEntity> {
     private final ModelPart leftLeg;
     private final ModelPart rightLeg;
 
+    private final ModelPart skirt;
+
     public ChoirMemberModel(ModelPart root) {
         this.root = root;
         this.body = root.getChild("body");
-        this.head = root.getChild("head");
-        this.leftArm = root.getChild("left_arm");
-        this.rightArm = root.getChild("right_arm");
-        this.leftLeg = root.getChild("left_leg");
-        this.rightLeg = root.getChild("right_leg");
+        this.head = body.getChild("head");
+        this.leftArm = body.getChild("left_arm");
+        this.rightArm = body.getChild("right_arm");
+        this.skirt = root.getChild("skirt");
+        this.leftLeg = skirt;
+        this.rightLeg = skirt;
     }
 
+    /** Певчий в рясе до земли: капюшон, белый стихарь, рукава с кистями, ног не видно. Рост ~2.1 блока. */
     public static LayerDefinition createBodyLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
-        PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-4.0F, -8.0F, -4.0F, 8, 8, 8), PartPose.ZERO);
+        PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create()
+                .texOffs(0, 20).addBox(-4.0F, -12.0F, -2.0F, 8, 12, 4), PartPose.offset(0.0F, 10.0F, 0.0F));
+        PartDefinition head = body.addOrReplaceChild("head", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-4.0F, -8.0F, -4.0F, 8, 8, 8)
+                .texOffs(32, 0).addBox(-4.5F, -9.0F, -3.9F, 9, 10, 9), PartPose.offset(0.0F, -12.0F, 0.0F));
         head.addOrReplaceChild("censor", CubeListBuilder.create()
-                .texOffs(32, 0).addBox(-4.5F, -4.5F, -0.5F, 9, 9, 1), PartPose.offset(0.0F, -4.0F, -4.6F));
-        root.addOrReplaceChild("body", CubeListBuilder.create()
-                .texOffs(16, 16).addBox(-4.0F, 0.0F, -2.0F, 8, 12, 4)
-                .texOffs(0, 32).addBox(-4.5F, 10.0F, -2.5F, 9, 8, 5), PartPose.ZERO);
-        root.addOrReplaceChild("right_arm", CubeListBuilder.create()
-                .texOffs(40, 16).addBox(-1.5F, -2.0F, -1.5F, 3, 12, 3), PartPose.offset(-5.5F, 2.0F, 0.0F));
-        root.addOrReplaceChild("left_arm", CubeListBuilder.create()
-                .texOffs(52, 16).addBox(-1.5F, -2.0F, -1.5F, 3, 12, 3), PartPose.offset(5.5F, 2.0F, 0.0F));
-        root.addOrReplaceChild("right_leg", CubeListBuilder.create()
-                .texOffs(32, 32).addBox(-2.0F, 0.0F, -2.0F, 4, 12, 4), PartPose.offset(-2.0F, 12.0F, 0.0F));
-        root.addOrReplaceChild("left_leg", CubeListBuilder.create()
-                .texOffs(48, 32).addBox(-2.0F, 0.0F, -2.0F, 4, 12, 4), PartPose.offset(2.0F, 12.0F, 0.0F));
-        return LayerDefinition.create(mesh, 64, 64);
+                .texOffs(68, 0).addBox(-4.5F, -4.5F, -0.5F, 9, 9, 1), PartPose.offset(0.0F, -4.0F, -4.6F));
+        body.addOrReplaceChild("right_arm", CubeListBuilder.create()
+                .texOffs(56, 20).addBox(-1.5F, -1.0F, -1.5F, 3, 11, 3)
+                .texOffs(80, 20).addBox(-1.0F, 10.0F, -1.0F, 2, 2, 2), PartPose.offset(-5.5F, -11.0F, 0.0F));
+        body.addOrReplaceChild("left_arm", CubeListBuilder.create()
+                .texOffs(68, 20).addBox(-1.5F, -1.0F, -1.5F, 3, 11, 3)
+                .texOffs(80, 20).addBox(-1.0F, 10.0F, -1.0F, 2, 2, 2), PartPose.offset(5.5F, -11.0F, 0.0F));
+        root.addOrReplaceChild("skirt", CubeListBuilder.create()
+                .texOffs(24, 20).addBox(-5.0F, 0.0F, -3.0F, 10, 14, 6), PartPose.offset(0.0F, 10.0F, 0.0F));
+        return LayerDefinition.create(mesh, 128, 64);
     }
 
     @Override
@@ -70,26 +74,23 @@ public class ChoirMemberModel extends HierarchicalModel<ChoirMemberEntity> {
         head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
         head.xRot = headPitch * Mth.DEG_TO_RAD;
         if (entity.isStaring()) {
-            // все разом замерли и смотрят
             head.zRot = 0.12F;
-            rightArm.zRot = 0.05F;
-            leftArm.zRot = -0.05F;
+            rightArm.zRot = 0.08F;
+            leftArm.zRot = -0.08F;
             return;
         }
-        float t = ageInTicks * 0.35F + entity.getId();
+        float t = ageInTicks * 0.3F + entity.getId();
         // руки раскинуты в стороны - держатся за соседей
-        rightArm.zRot = 1.25F + Mth.sin(t) * 0.06F;
-        leftArm.zRot = -1.25F - Mth.sin(t) * 0.06F;
-        rightArm.xRot = -0.25F;
-        leftArm.xRot = -0.25F;
-        // приставной шаг по кругу
-        rightLeg.zRot = Mth.sin(t) * 0.22F;
-        leftLeg.zRot = -Mth.sin(t) * 0.22F;
-        float bob = Math.abs(Mth.cos(t)) * 0.8F;
+        rightArm.zRot = 1.2F + Mth.sin(t) * 0.05F;
+        leftArm.zRot = -1.2F - Mth.sin(t) * 0.05F;
+        rightArm.xRot = -0.2F;
+        leftArm.xRot = -0.2F;
+        // подол качается от приставного шага
+        skirt.zRot = Mth.sin(t) * 0.07F;
+        skirt.xRot = Mth.cos(t * 0.5F) * 0.03F;
+        float bob = Math.abs(Mth.cos(t)) * 0.6F;
         body.y -= bob;
-        head.y -= bob;
-        rightArm.y -= bob;
-        leftArm.y -= bob;
-        head.zRot = Mth.sin(t * 0.5F) * 0.15F;
+        body.zRot = Mth.sin(t) * 0.04F;
+        head.zRot = Mth.sin(t * 0.5F) * 0.12F;
     }
 }

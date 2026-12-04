@@ -5,6 +5,7 @@ import com.divinedread.config.DreadConfig;
 import com.divinedread.entity.HollowGodEntity;
 import com.divinedread.event.HollowGodEvent;
 import com.divinedread.event.PlayerData;
+import com.divinedread.event.ReturnPoint;
 import com.divinedread.lore.LoreProgress;
 import com.divinedread.lore.Milestone;
 import com.divinedread.network.DreadPacket;
@@ -109,12 +110,7 @@ public final class GodUsTrial {
         t.putBoolean("doomed", false);
         t.putInt("cx", cx);
         t.putInt("cz", cz);
-        if (player.level().dimension() != GOD_US) {
-            t.putString("retDim", player.level().dimension().location().toString());
-            t.putDouble("retX", player.getX());
-            t.putDouble("retY", player.getY());
-            t.putDouble("retZ", player.getZ());
-        }
+        ReturnPoint.remember(player);
         PlayerData.persisted(player).put(KEY, t);
 
         GodUsArena.build(godUs, cx, cz, random);
@@ -354,14 +350,13 @@ public final class GodUsTrial {
         LAST_STEP.remove(player.getUUID());
     }
 
-    /** Смерть в God Us во время испытания засчитывается как поимка. @return true, если смерть надо отменить. */
+    /** Смерть в God Us: игрок возвращается в обычный мир, туда, где его поймали. @return true, если отменить смерть. */
     public static boolean onDeath(ServerPlayer player) {
         CompoundTag t = trial(player);
-        if (t == null || !t.getBoolean("active") || player.level().dimension() != GOD_US) {
+        if (t == null || !t.getBoolean("active") || t.getBoolean("doomed")) {
             return false;
         }
-        player.setHealth(1.0F);
-        onCaught(player);
+        end(player, t);
         return true;
     }
 
@@ -394,25 +389,24 @@ public final class GodUsTrial {
         discardHunter(player);
         LAST_STEP.remove(player.getUUID());
         PlayerData.persisted(player).remove(KEY);
+        ModNetwork.send(player, DreadPacket.TIMER, -1);
+        ModNetwork.send(player, DreadPacket.HUNTED, 0);
+        ModNetwork.send(player, DreadPacket.MUSIC, 0);
+        ReturnPoint.restore(player);
+    }
 
-        MinecraftServer server = player.server;
-        ServerLevel target = null;
-        if (t.contains("retDim")) {
-            ResourceLocation dim = ResourceLocation.tryParse(t.getString("retDim"));
-            if (dim != null) {
-                target = server.getLevel(ResourceKey.create(Registries.DIMENSION, dim));
-            }
+    /** Закрыть испытание без переноса (игрока забирают дальше, в Отель). */
+    public static void endSilently(ServerPlayer player) {
+        CompoundTag t = trial(player);
+        if (t == null) {
+            return;
         }
-        if (target != null && target.dimension() != GOD_US) {
-            player.teleportTo(target, t.getDouble("retX"), t.getDouble("retY"), t.getDouble("retZ"),
-                    player.getYRot(), player.getXRot());
-        } else if (player.level().dimension() == GOD_US) {
-            ServerLevel overworld = server.overworld();
-            BlockPos spawn = overworld.getSharedSpawnPos();
-            player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
-                    player.getYRot(), player.getXRot());
-        }
-        player.fallDistance = 0.0F;
+        discardHunter(player);
+        LAST_STEP.remove(player.getUUID());
+        PlayerData.persisted(player).remove(KEY);
+        ModNetwork.send(player, DreadPacket.TIMER, -1);
+        ModNetwork.send(player, DreadPacket.HUNTED, 0);
+        ModNetwork.send(player, DreadPacket.MUSIC, 0);
     }
 
     private static void title(ServerPlayer player, Component title, Component subtitle, int in, int stay, int out) {

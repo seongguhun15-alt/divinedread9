@@ -169,38 +169,40 @@ public class HollowGodModel extends HierarchicalModel<HollowGodEntity> {
 
         float walk = entity.walkBlend(ageInTicks - entity.tickCount);
         float reveal = entity.revealProgress(ageInTicks - entity.tickCount);
-        float phase = ageInTicks * 0.11F;
+        float phase = ageInTicks * 0.045F; // медленно: шаг великана ~70 тиков, длина шага совпадает со скоростью
 
         // ---------------- дыхание и покой
-        float breath = Mth.sin(ageInTicks * 0.045F);
+        float breath = Mth.sin(ageInTicks * 0.025F);
         torso.xRot = 0.04F + breath * 0.015F;
         hips.y += breath * 0.2F;
         rightArm.zRot = 0.06F;
         leftArm.zRot = -0.06F;
         rightForearm.xRot = -0.18F;
         leftForearm.xRot = -0.14F;
-        rightFingers.xRot = 0.35F + Mth.sin(ageInTicks * 0.07F) * 0.08F;
-        leftFingers.xRot = 0.3F + Mth.sin(ageInTicks * 0.06F + 1.0F) * 0.08F;
+        rightFingers.xRot = 0.35F + Mth.sin(ageInTicks * 0.03F) * 0.08F;
+        leftFingers.xRot = 0.3F + Mth.sin(ageInTicks * 0.025F + 1.0F) * 0.08F;
 
         // ---------------- голова: смотрит на игрока, наклонена, иногда дёргается
         head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
         head.xRot = headPitch * Mth.DEG_TO_RAD * 0.85F;
         neck.xRot = headPitch * Mth.DEG_TO_RAD * 0.15F;
-        head.zRot = 0.16F + Mth.sin(ageInTicks * 0.02F) * 0.04F;
-        float twitchCycle = (ageInTicks + entity.getId() * 13) % 70.0F;
-        if (twitchCycle < 3.0F) {
-            head.zRot += 0.28F * Mth.sin(twitchCycle * 3.1F);
-            head.yRot += 0.12F * Mth.sin(twitchCycle * 4.0F);
+        head.zRot = 0.16F + Mth.sin(ageInTicks * 0.012F) * 0.04F;
+        // редкий медленный наклон головы вместо резкого дёрганья
+        float twitchCycle = (ageInTicks + entity.getId() * 13) % 220.0F;
+        if (twitchCycle < 40.0F) {
+            float k = Mth.sin(twitchCycle / 40.0F * Mth.PI);
+            head.zRot += 0.22F * k;
+            head.yRot += 0.08F * k;
         }
 
         // ---------------- ходьба: длинные шаги, колени, тяжёлые руки, раскачка
         if (walk > 0.0F) {
             float s = Mth.sin(phase);
             float c = Mth.cos(phase);
-            leftThigh.xRot = -s * 0.42F * walk;
-            rightThigh.xRot = s * 0.42F * walk;
-            leftShin.xRot = Math.max(0.0F, Mth.sin(phase - 1.2F)) * 0.75F * walk;
-            rightShin.xRot = Math.max(0.0F, -Mth.sin(phase - 1.2F)) * 0.75F * walk;
+            leftThigh.xRot = -s * 0.22F * walk;
+            rightThigh.xRot = s * 0.22F * walk;
+            leftShin.xRot = Math.max(0.0F, Mth.sin(phase - 1.2F)) * 0.4F * walk;
+            rightShin.xRot = Math.max(0.0F, -Mth.sin(phase - 1.2F)) * 0.4F * walk;
             hips.y += Math.abs(c) * -1.2F * walk;
             hips.zRot = s * 0.035F * walk;
             torso.xRot += 0.1F * walk;
@@ -216,11 +218,11 @@ public class HollowGodModel extends HierarchicalModel<HollowGodEntity> {
         float sway = 0.035F + 0.09F * walk;
         for (int i = 0; i < TETHER_SEGMENTS; i++) {
             float k = (i + 1) / (float) TETHER_SEGMENTS;
-            float w = Mth.sin(ageInTicks * 0.06F - i * 0.55F);
+            float w = Mth.sin(ageInTicks * 0.03F - i * 0.55F);
             leftTether[i].zRot += w * sway * 0.5F * k;
-            rightTether[i].zRot -= Mth.sin(ageInTicks * 0.06F - i * 0.55F + 1.3F) * sway * 0.5F * k;
-            leftTether[i].xRot += Mth.cos(ageInTicks * 0.05F - i * 0.5F) * sway * 0.4F * k;
-            rightTether[i].xRot += Mth.cos(ageInTicks * 0.05F - i * 0.5F + 0.7F) * sway * 0.4F * k;
+            rightTether[i].zRot -= Mth.sin(ageInTicks * 0.03F - i * 0.55F + 1.3F) * sway * 0.5F * k;
+            leftTether[i].xRot += Mth.cos(ageInTicks * 0.025F - i * 0.5F) * sway * 0.4F * k;
+            rightTether[i].xRot += Mth.cos(ageInTicks * 0.025F - i * 0.5F + 0.7F) * sway * 0.4F * k;
             if (i > 0) {
                 // провисание: растяжка изгибается дугой
                 leftTether[i].zRot += 0.035F;
@@ -232,8 +234,8 @@ public class HollowGodModel extends HierarchicalModel<HollowGodEntity> {
             float swing = (0.06F + 0.22F * walk) * (0.6F + i * 0.15F);
             leftWrist[i].xRot += Mth.sin(phase - lag) * swing;
             rightWrist[i].xRot += Mth.sin(phase - lag + 3.1F) * swing;
-            leftWrist[i].zRot += Mth.cos(ageInTicks * 0.07F - lag) * 0.05F;
-            rightWrist[i].zRot += Mth.cos(ageInTicks * 0.07F - lag + 1.0F) * 0.05F;
+            leftWrist[i].zRot += Mth.cos(ageInTicks * 0.035F - lag) * 0.05F;
+            rightWrist[i].zRot += Mth.cos(ageInTicks * 0.035F - lag + 1.0F) * 0.05F;
             if (i == 0) {
                 // нижняя цепь висит отвесно, компенсируя наклон предплечья
                 leftWrist[i].xRot -= leftForearm.xRot + leftArm.xRot;
@@ -242,15 +244,15 @@ public class HollowGodModel extends HierarchicalModel<HollowGodEntity> {
         }
         for (int i = 0; i < BACK_SEGMENTS; i++) {
             float lag = i * 0.5F;
-            leftBack[i].xRot += Mth.sin(ageInTicks * 0.05F - lag) * (0.03F + 0.1F * walk) + 0.04F;
-            rightBack[i].xRot += Mth.sin(ageInTicks * 0.05F - lag + 2.0F) * (0.03F + 0.1F * walk) + 0.04F;
+            leftBack[i].xRot += Mth.sin(ageInTicks * 0.025F - lag) * (0.03F + 0.1F * walk) + 0.04F;
+            rightBack[i].xRot += Mth.sin(ageInTicks * 0.025F - lag + 2.0F) * (0.03F + 0.1F * walk) + 0.04F;
             leftBack[i].zRot += Mth.sin(phase - lag) * 0.06F * walk;
             rightBack[i].zRot -= Mth.sin(phase - lag) * 0.06F * walk;
         }
 
         // ---------------- раскрытие лица (скример)
         if (reveal > 0.0F) {
-            float jitter = reveal < 0.35F ? Mth.sin(ageInTicks * 9.0F) * 0.6F * (1.0F - reveal) : 0.0F;
+            float jitter = reveal < 0.35F ? Mth.sin(ageInTicks * 2.5F) * 0.4F * (1.0F - reveal) : 0.0F;
             float off = Mth.clamp((reveal - 0.25F) / 0.35F, 0.0F, 1.0F);
             censor.x += jitter + off * 13.0F;
             censor.y += off * 7.0F;
@@ -259,7 +261,7 @@ public class HollowGodModel extends HierarchicalModel<HollowGodEntity> {
             float lunge = Mth.clamp((reveal - 0.45F) / 0.4F, 0.0F, 1.0F);
             jaw.xRot = 0.15F + lunge * 0.75F;
             head.xRot = Mth.lerp(reveal, head.xRot, 0.12F);
-            head.zRot = Mth.lerp(reveal, head.zRot, 0.0F) + (lunge > 0.0F ? Mth.sin(ageInTicks * 6.0F) * 0.05F : 0.0F);
+            head.zRot = Mth.lerp(reveal, head.zRot, 0.0F) + (lunge > 0.0F ? Mth.sin(ageInTicks * 1.5F) * 0.04F : 0.0F);
             neck.xRot = Mth.lerp(reveal, neck.xRot, 0.25F + lunge * 0.3F);
             rightArm.xRot = Mth.lerp(lunge, rightArm.xRot, -1.35F);
             leftArm.xRot = Mth.lerp(lunge, leftArm.xRot, -1.25F);

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "divinedread:block/hotel_wallpaper_torn"
+  }
+}

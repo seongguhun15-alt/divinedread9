@@ -49,6 +49,8 @@ public class HollowGodEntity extends PathfinderMob {
     public static final int PHASE_REVEAL = 2;
     public static final int STARE_TICKS = 30 * 20;
     public static final int REVEAL_TICKS = 70;
+    /** Такт шага: полный цикл анимации ходьбы - два шага. Совпадает с HollowGodModel (0.045 рад/тик). */
+    public static final int STEP_TICKS = 70;
 
     /** Масштаб модели в рендерере (единица модели = 1/16 блока). */
     public static final float MODEL_SCALE = 25.0F;
@@ -102,7 +104,7 @@ public class HollowGodEntity extends PathfinderMob {
         this.phaseTicks = 0;
         this.targetY = target.getY();
         this.setPhase(phase);
-        faceTarget(target);
+        faceTarget(target, 360.0F); // при появлении сразу лицом к игроку
     }
 
     @Override
@@ -143,7 +145,7 @@ public class HollowGodEntity extends PathfinderMob {
         }
 
         if (getPhase() == PHASE_REVEAL) {
-            setXRot(0.0F);
+            setXRot(Mth.approach(getXRot(), 0.0F, 2.0F));
             if (++phaseTicks >= REVEAL_TICKS) {
                 discard();
             }
@@ -182,15 +184,13 @@ public class HollowGodEntity extends PathfinderMob {
         }
 
         moveTowards(target);
-        if (phaseTicks % 29 == 0) {
+        if (phaseTicks % STEP_TICKS == 0) {
             this.level().playSound(null, getX(), getY(), getZ(), ModSounds.STEP.get(), SoundSource.HOSTILE,
                     16.0F, 0.6F + this.random.nextFloat() * 0.1F);
         }
         if (hasCaught(target)) {
             setPhase(PHASE_REVEAL);
             phaseTicks = 0;
-            faceTarget(target);
-            setXRot(0.0F);
             if (mode == MODE_OVERWORLD) {
                 HollowGodEvent.onCaught(target, this);
             } else {
@@ -221,16 +221,22 @@ public class HollowGodEntity extends PathfinderMob {
                 0.85F + target.getRandom().nextFloat() * 0.2F);
     }
 
+    /** Великан поворачивается медленно, как махина: не больше нескольких градусов за тик. */
     private void faceTarget(Player target) {
+        faceTarget(target, getPhase() == PHASE_STARE ? 0.8F : 1.4F);
+    }
+
+    private void faceTarget(Player target, float maxTurn) {
         double dx = target.getX() - getX();
         double dz = target.getZ() - getZ();
-        double dy = target.getEyeY() - (getY() + getBbHeight() * 0.93);
-        float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
-        float pitch = (float) (-(Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG));
+        double dy = target.getEyeY() - (getY() + FACE_HEIGHT);
+        float wantYaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
+        float wantPitch = (float) (-(Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG));
+        float yaw = Mth.approachDegrees(getYRot(), wantYaw, maxTurn);
         setYRot(yaw);
         setYHeadRot(yaw);
         setYBodyRot(yaw);
-        setXRot(Mth.clamp(pitch, -60.0F, 60.0F));
+        setXRot(Mth.approach(getXRot(), Mth.clamp(wantPitch, -55.0F, 55.0F), maxTurn * 0.6F));
     }
 
     private void moveTowards(ServerPlayer target) {
@@ -323,7 +329,7 @@ public class HollowGodEntity extends PathfinderMob {
 
     /** Мировая точка центра лица (для камеры скримера). */
     public Vec3 facePosition(float partialTick) {
-        float yaw = Mth.lerp(partialTick, this.yRotO, this.getYRot()) * Mth.DEG_TO_RAD;
+        float yaw = Mth.rotLerp(partialTick, this.yHeadRotO, this.getYHeadRot()) * Mth.DEG_TO_RAD;
         double x = Mth.lerp(partialTick, this.xo, this.getX()) - Mth.sin(yaw) * FACE_FORWARD;
         double z = Mth.lerp(partialTick, this.zo, this.getZ()) + Mth.cos(yaw) * FACE_FORWARD;
         return new Vec3(x, Mth.lerp(partialTick, this.yo, this.getY()) + FACE_HEIGHT, z);
@@ -331,7 +337,7 @@ public class HollowGodEntity extends PathfinderMob {
 
     /** Направление, куда он смотрит (горизонтально). */
     public Vec3 forward(float partialTick) {
-        float yaw = Mth.lerp(partialTick, this.yRotO, this.getYRot()) * Mth.DEG_TO_RAD;
+        float yaw = Mth.rotLerp(partialTick, this.yHeadRotO, this.getYHeadRot()) * Mth.DEG_TO_RAD;
         return new Vec3(-Mth.sin(yaw), 0.0, Mth.cos(yaw));
     }
 

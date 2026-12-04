@@ -105,41 +105,53 @@ def fill_box(img, u, v, w, h, d, fn):
 
 
 def choir_member(variant):
+    """Ряса до земли, белый стихарь с красной столой, капюшон, белый квадрат на лице. 128x64."""
     rng = random.Random(60 + variant)
-    robe = [(58, 50, 46), (46, 44, 52), (62, 54, 40)][variant]
-    im = Img(64, 64)
-    skin = (196, 170, 150)
+    cassock = [(22, 20, 24), (70, 14, 18), (40, 40, 46)][variant]
+    surplice = (226, 222, 210)
+    stole = [(150, 20, 24), (210, 170, 70), (120, 20, 30)][variant]
+    im = Img(128, 64)
 
     def head(face, x, y, w, h):
-        if face == 'up' or y < 3:
-            return shade((40, 30, 24), rng.randint(-6, 6))  # волосы
-        return shade(skin, rng.randint(-6, 6))
+        return shade((150, 128, 114), rng.randint(-6, 6))
+
+    def hood(face, x, y, w, h):
+        return shade(mix(cassock, (0, 0, 0), 0.2), rng.randint(-5, 5))
 
     def censor(face, x, y, w, h):
         c = 240 + rng.randint(-5, 4)
         return (c, c, c - 3)
 
-    def cloth(face, x, y, w, h):
-        c = shade(robe, rng.randint(-7, 7))
-        if y in (h // 2, h // 2 + 1) and face in ('north', 'south', 'east', 'west') and h > 10:
-            c = (120, 96, 60)  # верёвочный пояс
+    def torso(face, x, y, w, h):
+        c = shade(surplice, rng.randint(-6, 4))
+        if face in ('north', 'south') and x in (2, w - 3):
+            c = shade(stole, rng.randint(-8, 6))  # стола
+        if y % 3 == 0:
+            c = shade(c, -10)  # складки
         return c
 
-    def arm(face, x, y, w, h):
-        return shade(skin, rng.randint(-6, 6)) if y >= h - 2 else shade(robe, rng.randint(-7, 7))
+    def skirt(face, x, y, w, h):
+        c = shade(cassock, rng.randint(-5, 5))
+        if x % 3 == 0:
+            c = shade(c, -8)  # складки рясы
+        if y >= h - 1:
+            c = shade(c, -12)
+        return c
 
-    def leg(face, x, y, w, h):
-        return shade((40, 34, 30), rng.randint(-5, 5)) if y >= h - 2 else shade(mix(robe, (0, 0, 0), 0.25),
-                                                                                  rng.randint(-6, 6))
+    def sleeve(face, x, y, w, h):
+        return shade(surplice, rng.randint(-6, 4)) if y < h - 2 else shade(cassock, rng.randint(-5, 5))
+
+    def hand(face, x, y, w, h):
+        return shade((176, 150, 132), rng.randint(-6, 6))
 
     fill_box(im, 0, 0, 8, 8, 8, head)
-    fill_box(im, 32, 0, 9, 9, 1, censor)
-    fill_box(im, 16, 16, 8, 12, 4, cloth)
-    fill_box(im, 0, 32, 9, 8, 5, cloth)
-    fill_box(im, 40, 16, 3, 12, 3, arm)
-    fill_box(im, 52, 16, 3, 12, 3, arm)
-    fill_box(im, 32, 32, 4, 12, 4, leg)
-    fill_box(im, 48, 32, 4, 12, 4, leg)
+    fill_box(im, 32, 0, 9, 10, 9, hood)
+    fill_box(im, 68, 0, 9, 9, 1, censor)
+    fill_box(im, 0, 20, 8, 12, 4, torso)
+    fill_box(im, 24, 20, 10, 14, 6, skirt)
+    fill_box(im, 56, 20, 3, 11, 3, sleeve)
+    fill_box(im, 68, 20, 3, 11, 3, sleeve)
+    fill_box(im, 80, 20, 2, 2, 2, hand)
     save(im, 'entity', 'choir_member_%d.png' % variant)
 
 
@@ -271,7 +283,7 @@ def worldgen():
         'ultrawarm': False, 'natural': False, 'coordinate_scale': 1.0,
         'has_skylight': False, 'has_ceiling': True, 'ambient_light': 0.0, 'fixed_time': 18000,
         'monster_spawn_light_level': 0, 'monster_spawn_block_light_limit': 0,
-        'piglin_safe': False, 'bed_works': False, 'respawn_anchor_works': False, 'has_raids': False,
+        'piglin_safe': False, 'bed_works': True, 'respawn_anchor_works': False, 'has_raids': False,
         'logical_height': 128, 'min_y': 0, 'height': 128,
         'infiniburn': '#minecraft:infiniburn_overworld', 'effects': 'minecraft:the_nether',
     })
@@ -279,14 +291,12 @@ def worldgen():
         'type': '%s:choir' % MOD,
         'generator': {'type': 'minecraft:flat', 'settings': {
             'biome': '%s:choir' % MOD, 'lakes': False, 'features': False,
-            'layers': [{'block': 'minecraft:bedrock', 'height': 1}, {'block': 'minecraft:deepslate', 'height': 100}]}},
+            'layers': [{'block': 'minecraft:bedrock', 'height': 100}]}},
     })
     write_json(os.path.join(DATA, 'worldgen', 'biome', 'choir.json'), {
         'has_precipitation': False, 'temperature': 0.5, 'downfall': 0.0,
-        'effects': {'sky_color': 0, 'fog_color': 0x0A0A0C, 'water_color': 0x3F76E4, 'water_fog_color': 0x050533,
-                    'ambient_sound': '%s:choir.hum' % MOD,
-                    'mood_sound': {'sound': 'minecraft:ambient.cave', 'tick_delay': 3000,
-                                   'block_search_extent': 8, 'offset': 2.0}},
+        # тишина: ни гула, ни пещерных звуков
+        'effects': {'sky_color': 0, 'fog_color': 0x0A0A0C, 'water_color': 0x3F76E4, 'water_fog_color': 0x050533},
         'spawners': {}, 'spawn_costs': {}, 'carvers': {}, 'features': [],
     })
 
@@ -480,3 +490,285 @@ if __name__ == '__main__':
         sounds()
     sounds_json()
     print('Готово.')
+
+
+# ======================================================================
+#  Новые существа и Forever Hotel
+# ======================================================================
+def creatures():
+    rng = random.Random(90)
+
+    # Ангел: светлый камень, мох, трещины, тёмные глазницы
+    im = Img(128, 64)
+
+    def stone(face, x, y, w, h):
+        c = shade((150, 150, 146), rng.randint(-14, 10))
+        if rng.random() < 0.06:
+            c = shade((86, 112, 62), rng.randint(-10, 10))  # мох
+        if rng.random() < 0.04:
+            c = (96, 96, 94)  # трещина
+        return c
+
+    def angel_head(face, x, y, w, h):
+        c = stone(face, x, y, w, h)
+        if face == 'north' and y in (3, 4) and x in (1, 2, 5, 6):
+            c = (40, 40, 42)
+        if face == 'north' and y == 6 and 2 <= x <= 5:
+            c = (60, 58, 58)
+        return c
+
+    def wing(face, x, y, w, h):
+        c = stone(face, x, y, w, h)
+        if face in ('east', 'west') and (x + y) % 4 == 0:
+            c = shade(c, -18)  # перья
+        return c
+
+    fill_box(im, 0, 0, 8, 8, 8, angel_head)
+    fill_box(im, 0, 16, 8, 12, 5, stone)
+    fill_box(im, 26, 16, 10, 12, 7, stone)
+    fill_box(im, 60, 16, 3, 13, 3, stone)
+    fill_box(im, 72, 0, 1, 18, 12, wing)
+    save(im, 'entity', 'angel.png')
+
+    # Ползун: бледная кожа, рёбра, чёрные глаза
+    im = Img(64, 64)
+
+    def pale(face, x, y, w, h):
+        c = shade((196, 186, 176), rng.randint(-10, 8))
+        if face == 'up' and x % 3 == 0:
+            c = shade(c, -26)  # позвонки и рёбра
+        return c
+
+    def crawler_head(face, x, y, w, h):
+        c = pale(face, x, y, w, h)
+        if face == 'north':
+            if y == 2 and x in (1, 4):
+                c = (6, 4, 6)
+            if y >= 4 and 1 <= x <= 4:
+                c = (30, 8, 10)  # рот
+        return c
+
+    fill_box(im, 0, 0, 6, 4, 14, pale)
+    fill_box(im, 40, 0, 6, 6, 6, crawler_head)
+    fill_box(im, 0, 20, 2, 13, 2, pale)
+    fill_box(im, 8, 20, 2, 12, 2, pale)
+    save(im, 'entity', 'crawler.png')
+
+    # Наблюдатель: серо-белый, лицо гладкое, руки темнее к кистям
+    im = Img(64, 64)
+
+    def grey(face, x, y, w, h):
+        return shade((206, 204, 200), rng.randint(-8, 6))
+
+    def watcher_arm(face, x, y, w, h):
+        return shade(mix((206, 204, 200), (40, 36, 36), y / max(1, h - 1)), rng.randint(-6, 6))
+
+    fill_box(im, 0, 0, 3, 24, 3, grey)
+    fill_box(im, 12, 0, 6, 18, 3, grey)
+    fill_box(im, 30, 0, 2, 8, 2, grey)
+    fill_box(im, 38, 0, 5, 7, 5, grey)
+    fill_box(im, 30, 12, 2, 28, 2, watcher_arm)
+    save(im, 'entity', 'watcher.png')
+
+    # Бариста: черты Стива (кожа, каштановые волосы, бирюзовая рубашка, синие штаны) + фартук
+    im = Img(64, 64)
+    skin = (184, 136, 108)
+
+    def b_head(face, x, y, w, h):
+        if face == 'up' or y < 2 or (face in ('east', 'west', 'south') and y < 4):
+            return shade((66, 44, 26), rng.randint(-6, 6))
+        if face == 'north':
+            if y == 4 and x in (1, 2, 5, 6):
+                return (10, 6, 8) if x in (2, 5) else (230, 230, 230)
+            if y == 6 and 2 <= x <= 5:
+                return (90, 40, 40)
+        return shade(skin, rng.randint(-6, 6))
+
+    def b_body(face, x, y, w, h):
+        c = shade((40, 168, 168), rng.randint(-8, 6))  # бирюзовая рубашка
+        if face == 'north' and 1 <= x <= w - 2 and y >= 3:
+            c = shade((92, 58, 36), rng.randint(-6, 6))  # фартук
+        if face == 'north' and y == 2 and 2 <= x <= 5:
+            c = (60, 40, 26)  # завязки
+        if y in (h - 3,) and face == 'north':
+            c = shade((70, 40, 30), rng.randint(-6, 6))  # пятна кофе
+        return c
+
+    def b_arm(face, x, y, w, h):
+        return shade((40, 168, 168), rng.randint(-8, 6)) if y < 4 else shade(skin, rng.randint(-6, 6))
+
+    def b_forearm(face, x, y, w, h):
+        return shade(skin, rng.randint(-6, 6))
+
+    def b_leg(face, x, y, w, h):
+        return shade((54, 66, 160), rng.randint(-8, 6))
+
+    def b_shin(face, x, y, w, h):
+        return shade((54, 66, 160), rng.randint(-8, 6)) if y < h - 2 else shade((60, 60, 60), rng.randint(-5, 5))
+
+    fill_box(im, 0, 0, 8, 8, 8, b_head)
+    fill_box(im, 32, 0, 2, 4, 2, b_forearm)
+    fill_box(im, 16, 16, 8, 16, 4, b_body)
+    fill_box(im, 40, 16, 4, 9, 4, b_arm)
+    fill_box(im, 48, 0, 4, 9, 4, b_arm)
+    fill_box(im, 40, 29, 4, 9, 4, b_forearm)
+    fill_box(im, 40, 42, 4, 9, 4, b_forearm)
+    fill_box(im, 0, 36, 4, 9, 4, b_leg)
+    fill_box(im, 16, 36, 4, 9, 4, b_leg)
+    fill_box(im, 0, 49, 4, 9, 4, b_shin)
+    fill_box(im, 16, 49, 4, 9, 4, b_shin)
+    save(im, 'entity', 'barista.png')
+
+
+def hotel_assets():
+    rng = random.Random(95)
+    # Обои: бордовые полосы с золотым узором
+    wall = Img()
+    for y in range(16):
+        for x in range(16):
+            c = (104, 22, 30) if (x // 4) % 2 == 0 else (88, 16, 24)
+            if (x % 4 == 2) and (y % 4 == 0):
+                c = (184, 146, 70)
+            wall.set(x, y, shade(c, rng.randint(-5, 5)))
+    for x in range(16):
+        wall.set(x, 15, (54, 30, 20))  # плинтус
+    save(wall, 'block', 'hotel_wallpaper.png')
+    torn = Img()
+    for y in range(16):
+        for x in range(16):
+            torn.set(x, y, wall.get(x, y)[:3])
+    for _ in range(26):
+        x, y = rng.randrange(16), rng.randrange(13)
+        torn.set(x, y, shade((150, 140, 120), rng.randint(-10, 10)))  # штукатурка
+    for _ in range(4):
+        x = rng.randrange(16)
+        for y in range(rng.randrange(6), 15):
+            torn.set(x, y, (70, 40, 26))  # подтёки
+    save(torn, 'block', 'hotel_wallpaper_torn.png')
+    # Ковёр: шестиугольный узор, как в старых отелях
+    carpet = Img()
+    pattern = ["..##..##", ".#oo#.#o", "#oooo#oo", "#o##o#o#", ".#oo#.#o", "..##..##", "#.....#.", "o#...#oo"]
+    for y in range(16):
+        for x in range(16):
+            ch = pattern[y % 8][x % 8]
+            c = {'#': (196, 96, 30), 'o': (120, 30, 24), '.': (70, 22, 18)}[ch]
+            carpet.set(x, y, shade(c, rng.randint(-6, 6)))
+    save(carpet, 'block', 'hotel_carpet.png')
+
+    # Звоночек, пьедестал, дверь
+    bell = Img()
+    bell.noise((184, 150, 60), 14, rng)
+    save(bell, 'block', 'service_bell.png')
+    ped = Img()
+    ped.noise((32, 30, 34), 6, rng)
+    for x in range(16):
+        ped.set(x, 0, (150, 120, 50))
+        ped.set(x, 15, (150, 120, 50))
+    save(ped, 'block', 'bell_pedestal.png')
+    door = Img()
+    for y in range(16):
+        for x in range(16):
+            c = (58, 36, 22) if x not in (0, 15) else (36, 22, 14)
+            if y in (3, 12) and 2 <= x <= 13:
+                c = (40, 26, 16)
+            door.set(x, y, shade(c, rng.randint(-5, 5)))
+    door.set(12, 8, (196, 160, 70))
+    save(door, 'block', 'hotel_exit_closed.png')
+    light = Img(16, 64)
+    for f in range(4):
+        for y in range(16):
+            for x in range(16):
+                wv = math.sin(x * 0.7 + f * 1.4 + y * 0.25)
+                light.set(x, f * 16 + y, (255, 230 + int(20 * wv), 180, max(60, min(235, 170 + int(60 * wv)))))
+    save(light, 'block', 'hotel_exit_open.png')
+    with open(os.path.join(TEX, 'block', 'hotel_exit_open.png.mcmeta'), 'w') as f:
+        f.write('{"animation": {"frametime": 4, "interpolate": true}}\n')
+
+    def cube(name, tex):
+        write_json(os.path.join(MDL, 'block', name + '.json'),
+                   {'parent': 'minecraft:block/cube_all', 'textures': {'all': '%s:block/%s' % (MOD, tex)}})
+
+    for n in ('hotel_wallpaper', 'hotel_wallpaper_torn', 'hotel_carpet'):
+        cube(n, n)
+        write_json(os.path.join(BS, n + '.json'), {'variants': {'': {'model': '%s:block/%s' % (MOD, n)}}})
+        write_json(os.path.join(MDL, 'item', n + '.json'), {'parent': '%s:block/%s' % (MOD, n)})
+
+    t = '%s:block/service_bell' % MOD
+    write_json(os.path.join(MDL, 'block', 'service_bell.json'), {
+        'parent': 'minecraft:block/block', 'textures': {'b': t, 'particle': t},
+        'elements': [
+            {'from': [4, 0, 4], 'to': [12, 1, 12], 'faces': {d: {'texture': '#b'} for d in
+                                                              ('north', 'south', 'east', 'west', 'up', 'down')}},
+            {'from': [5, 1, 5], 'to': [11, 4, 11], 'faces': {d: {'texture': '#b'} for d in
+                                                              ('north', 'south', 'east', 'west', 'up')}},
+            {'from': [7.5, 4, 7.5], 'to': [8.5, 5, 8.5], 'faces': {d: {'texture': '#b'} for d in
+                                                                    ('north', 'south', 'east', 'west', 'up')}}]})
+    write_json(os.path.join(BS, 'service_bell.json'), {'variants': {'': {'model': '%s:block/service_bell' % MOD}}})
+    write_json(os.path.join(MDL, 'item', 'service_bell.json'), {'parent': '%s:block/service_bell' % MOD})
+
+    p = '%s:block/bell_pedestal' % MOD
+
+    def ped_model(with_bell):
+        els = [
+            {'from': [3, 0, 3], 'to': [13, 2, 13], 'faces': {d: {'texture': '#p'} for d in
+                                                              ('north', 'south', 'east', 'west', 'up', 'down')}},
+            {'from': [5, 2, 5], 'to': [11, 12, 11], 'faces': {d: {'texture': '#p'} for d in
+                                                               ('north', 'south', 'east', 'west')}},
+            {'from': [3, 12, 3], 'to': [13, 14, 13], 'faces': {d: {'texture': '#p'} for d in
+                                                                ('north', 'south', 'east', 'west', 'up', 'down')}}]
+        if with_bell:
+            els.append({'from': [5, 14, 5], 'to': [11, 17, 11], 'faces': {d: {'texture': '#b'} for d in
+                                                                          ('north', 'south', 'east', 'west', 'up')}})
+        return {'parent': 'minecraft:block/block', 'textures': {'p': p, 'b': t, 'particle': p}, 'elements': els}
+
+    write_json(os.path.join(MDL, 'block', 'bell_pedestal.json'), ped_model(False))
+    write_json(os.path.join(MDL, 'block', 'bell_pedestal_rung.json'), ped_model(True))
+    write_json(os.path.join(BS, 'bell_pedestal.json'), {'variants': {
+        'rung=false': {'model': '%s:block/bell_pedestal' % MOD},
+        'rung=true': {'model': '%s:block/bell_pedestal_rung' % MOD}}})
+    write_json(os.path.join(MDL, 'item', 'bell_pedestal.json'), {'parent': '%s:block/bell_pedestal' % MOD})
+
+    cube('hotel_exit_closed', 'hotel_exit_closed')
+    write_json(os.path.join(MDL, 'block', 'hotel_exit_open.json'), {
+        'parent': 'minecraft:block/cube_all', 'render_type': 'minecraft:translucent',
+        'textures': {'all': '%s:block/hotel_exit_open' % MOD}})
+    write_json(os.path.join(BS, 'hotel_exit.json'), {'variants': {
+        'open=false': {'model': '%s:block/hotel_exit_closed' % MOD},
+        'open=true': {'model': '%s:block/hotel_exit_open' % MOD}}})
+    write_json(os.path.join(MDL, 'item', 'hotel_exit.json'), {'parent': '%s:block/hotel_exit_closed' % MOD})
+
+    for n in ('service_bell', 'hotel_wallpaper', 'hotel_wallpaper_torn', 'hotel_carpet'):
+        write_json(os.path.join(DATA, 'loot_tables', 'blocks', n + '.json'), {
+            'type': 'minecraft:block', 'pools': [{'rolls': 1.0, 'bonus_rolls': 0.0,
+                                                   'entries': [{'type': 'minecraft:item', 'name': '%s:%s' % (MOD, n)}],
+                                                   'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+
+    # Измерение Forever Hotel: кругом бедрок, тишина, ночь
+    write_json(os.path.join(DATA, 'dimension_type', 'forever_hotel.json'), {
+        'ultrawarm': False, 'natural': False, 'coordinate_scale': 1.0,
+        'has_skylight': False, 'has_ceiling': True, 'ambient_light': 0.0, 'fixed_time': 18000,
+        'monster_spawn_light_level': 0, 'monster_spawn_block_light_limit': 0,
+        'piglin_safe': False, 'bed_works': True, 'respawn_anchor_works': False, 'has_raids': False,
+        'logical_height': 128, 'min_y': 0, 'height': 128,
+        'infiniburn': '#minecraft:infiniburn_overworld', 'effects': 'minecraft:the_nether'})
+    write_json(os.path.join(DATA, 'dimension', 'forever_hotel.json'), {
+        'type': '%s:forever_hotel' % MOD,
+        'generator': {'type': 'minecraft:flat', 'settings': {
+            'biome': '%s:forever_hotel' % MOD, 'lakes': False, 'features': False,
+            'layers': [{'block': 'minecraft:bedrock', 'height': 100}]}}})
+    write_json(os.path.join(DATA, 'worldgen', 'biome', 'forever_hotel.json'), {
+        'has_precipitation': False, 'temperature': 0.5, 'downfall': 0.0,
+        'effects': {'sky_color': 0, 'fog_color': 0x140A08, 'water_color': 0x3F76E4, 'water_fog_color': 0x050533},
+        'spawners': {}, 'spawn_costs': {}, 'carvers': {}, 'features': []})
+
+    # Естественное появление: Ангел и Ползун редко, в темноте
+    for name, weight in (('angel', 2), ('crawler', 4)):
+        write_json(os.path.join(DATA, 'forge', 'biome_modifier', name + '_spawn.json'), {
+            'type': 'forge:add_spawns',
+            'biomes': '#%s:has_abandoned_chapel' % MOD,
+            'spawners': {'type': '%s:%s' % (MOD, name), 'weight': weight, 'minCount': 1, 'maxCount': 1}})
+
+
+if __name__ == '__main__' and '--creatures' in sys.argv or __name__ == '__main__':
+    creatures()
+    hotel_assets()

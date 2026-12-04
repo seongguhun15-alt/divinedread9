@@ -4,6 +4,7 @@ import com.divinedread.DivineDread;
 import com.divinedread.block.WardrobeBlock;
 import com.divinedread.entity.FillerEntity;
 import com.divinedread.event.PlayerData;
+import com.divinedread.event.ReturnPoint;
 import com.divinedread.event.WorldEvents;
 import com.divinedread.network.DreadPacket;
 import com.divinedread.network.ModNetwork;
@@ -43,6 +44,9 @@ import java.util.UUID;
 public final class ChoirTrial {
     public static final ResourceKey<Level> CHOIR = ResourceKey.create(Registries.DIMENSION, DivineDread.id("choir"));
     private static final String KEY = "divinedread_choir";
+    /** Шкала громкости: от YELLOW Filler может заметить, от RED - сразу идёт на тебя. */
+    public static final float YELLOW = 35.0F;
+    public static final float RED = 65.0F;
 
     private static final Map<UUID, Float> NOISE = new HashMap<>();
     private static final Map<UUID, Vec3> LAST_POS = new HashMap<>();
@@ -103,12 +107,7 @@ public final class ChoirTrial {
         t.putLong("origin", origin.asLong());
         t.putLong("start", maze.start().asLong());
         t.putLong("filler", maze.fillerSpawn().asLong());
-        if (player.level().dimension() != CHOIR) {
-            t.putString("retDim", player.level().dimension().location().toString());
-            t.putDouble("retX", player.getX());
-            t.putDouble("retY", player.getY());
-            t.putDouble("retZ", player.getZ());
-        }
+        ReturnPoint.remember(player);
         PlayerData.persisted(player).put(KEY, t);
 
         BlockPos s = maze.start();
@@ -190,9 +189,11 @@ public final class ChoirTrial {
         UUID fillerId = FILLERS.get(id);
         Entity e = fillerId == null ? null : player.serverLevel().getEntity(fillerId);
         if (e instanceof FillerEntity filler) {
-            double radius = noise * 0.42;
-            if (noise > 12.0F && filler.distanceTo(player) < radius) {
-                filler.hear(player, now);
+            if (noise >= RED) {
+                filler.hunt(player); // красная шкала: он точно знает, где ты
+            } else if (noise >= YELLOW && player.tickCount % 20 == 0 && filler.distanceTo(player) < noise * 0.45
+                    && player.getRandom().nextFloat() < 0.35F) {
+                filler.hear(player, now); // средняя: может заметить
             }
         } else if (player.tickCount % 40 == 0) {
             spawnFiller(player, player.serverLevel(), t);
@@ -207,7 +208,13 @@ public final class ChoirTrial {
             return;
         }
         ModNetwork.send(player, DreadPacket.FILLER_SCARE, 0);
-        player.playNotifySound(ModSounds.FILLER_SCREAM.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        if (player.getRandom().nextBoolean()) {
+            // 50%: Filler утаскивает в Forever Hotel
+            filler.discard();
+            endSilently(player);
+            com.divinedread.hotel.HotelTrial.begin(player);
+            return;
+        }
         BlockPos s = BlockPos.of(t.getLong("start"));
         player.teleportTo(player.serverLevel(), s.getX() + 0.5, s.getY(), s.getZ() + 0.5, player.getYRot(), 0.0F);
         player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 50, 0, false, false));
@@ -262,30 +269,27 @@ public final class ChoirTrial {
     }
 
     private static void end(ServerPlayer player, CompoundTag t) {
+        endSilently(player);
+        ReturnPoint.restore(player);
+    }
+
+    /** Закрыть испытание без переноса (игрока забирают дальше, в Отель). */
+    public static void endSilently(ServerPlayer player) {
         onLogout(player);
         NOISE.remove(player.getUUID());
         PlayerData.persisted(player).remove(KEY);
         ModNetwork.send(player, DreadPacket.NOISE, -1);
         ModNetwork.send(player, DreadPacket.HIDDEN, 0);
+    }
 
-        MinecraftServer server = player.server;
-        ServerLevel target = null;
-        if (t.contains("retDim")) {
-            ResourceLocation dim = ResourceLocation.tryParse(t.getString("retDim"));
-            if (dim != null) {
-                target = server.getLevel(ResourceKey.create(Registries.DIMENSION, dim));
-            }
+    /** Смерть в Хоре: назад в обычный мир. */
+    public static boolean onDeath(ServerPlayer player) {
+        CompoundTag t = data(player);
+        if (t == null || !t.getBoolean("active")) {
+            return false;
         }
-        if (target != null && target.dimension() != CHOIR) {
-            player.teleportTo(target, t.getDouble("retX"), t.getDouble("retY"), t.getDouble("retZ"),
-                    player.getYRot(), player.getXRot());
-        } else if (player.level().dimension() == CHOIR) {
-            ServerLevel overworld = server.overworld();
-            BlockPos spawn = overworld.getSharedSpawnPos();
-            player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5,
-                    player.getYRot(), player.getXRot());
-        }
-        player.fallDistance = 0.0F;
+        end(player, t);
+        return true;
     }
 
     private static void title(ServerPlayer player, Component title, Component subtitle) {

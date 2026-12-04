@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "rung=false": {
+      "model": "divinedread:block/bell_pedestal"
+    },
+    "rung=true": {
+      "model": "divinedread:block/bell_pedestal_rung"
+    }
+  }
+}

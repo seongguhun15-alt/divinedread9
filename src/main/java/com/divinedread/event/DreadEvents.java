@@ -3,8 +3,11 @@ package com.divinedread.event;
 import com.divinedread.DivineDread;
 import com.divinedread.godus.GodUsArena;
 import com.divinedread.block.WardrobeBlock;
+import com.divinedread.entity.DreadMonsters;
 import com.divinedread.godus.ChoirTrial;
 import com.divinedread.godus.GodUsTrial;
+import com.divinedread.hotel.HotelTrial;
+import com.divinedread.registry.ModBlocks;
 import com.divinedread.registry.ModSounds;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -30,6 +33,9 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.entity.player.PlayerSetSpawnEvent;
+import net.minecraftforge.event.entity.player.SleepingTimeCheckEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -51,6 +57,7 @@ public final class DreadEvents {
         GodUsTrial.tick(player);
         WorldEvents.tick(player);
         ChoirTrial.tick(player);
+        HotelTrial.tick(player);
     }
 
     @SubscribeEvent
@@ -60,6 +67,7 @@ public final class DreadEvents {
         }
         GodUsTrial.onLogin(player);
         ChoirTrial.onLogin(player);
+        HotelTrial.onLogin(player);
         if (!PlayerData.persisted(player).getBoolean(WARNED)) {
             PlayerData.persisted(player).putBoolean(WARNED, true);
             player.sendSystemMessage(Component.translatable("message.divinedread.warning")
@@ -76,6 +84,7 @@ public final class DreadEvents {
             }
             GodUsTrial.onLogout(player);
             ChoirTrial.onLogout(player);
+            HotelTrial.onLogout(player);
             WorldEvents.cancelDance(player);
         }
     }
@@ -85,8 +94,26 @@ public final class DreadEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        if (GodUsTrial.onDeath(player)) {
+        // Смерть в любом измерении мода: не смерть, а возврат в обычный мир, туда, где поймали
+        if (ReturnPoint.isModDimension(player.level().dimension())) {
             event.setCanceled(true);
+            player.setHealth(player.getMaxHealth());
+            player.clearFire();
+            player.removeAllEffects();
+            player.getFoodData().setFoodLevel(Math.max(10, player.getFoodData().getFoodLevel()));
+            if (!GodUsTrial.onDeath(player) && !ChoirTrial.onDeath(player) && !HotelTrial.onDeath(player)) {
+                if (GodUsTrial.isActive(player)) {
+                    return; // пойманного Пустым Богом смерть не спасает
+                }
+                ReturnPoint.restore(player);
+            }
+            return;
+        }
+        // Смертельный удар монстра мода: 50% - вместо смерти Forever Hotel
+        if (DreadMonsters.isModMonster(event.getSource().getEntity()) && player.getRandom().nextBoolean()) {
+            event.setCanceled(true);
+            player.setHealth(player.getMaxHealth() * 0.5F);
+            HotelTrial.begin(player);
             return;
         }
         HollowGodEvent.cancel(player);
@@ -109,9 +136,19 @@ public final class DreadEvents {
         }
     }
 
+    /** В бункерах Хора и в Отеле стены не ломаются (кроме звоночков Баристы). */
+    private static boolean lockedWorld(ServerPlayer player) {
+        return !player.isCreative() && (player.level().dimension() == ChoirTrial.CHOIR
+                || player.level().dimension() == HotelTrial.HOTEL);
+    }
+
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player) {
+            if (lockedWorld(player) && !event.getState().is(ModBlocks.SERVICE_BELL.get())) {
+                event.setCanceled(true);
+                return;
+            }
             ChoirTrial.addNoise(player, 25.0F);
         }
     }
@@ -119,7 +156,27 @@ public final class DreadEvents {
     @SubscribeEvent
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            if (lockedWorld(player)) {
+                event.setCanceled(true);
+                return;
+            }
             ChoirTrial.addNoise(player, 18.0F);
+        }
+    }
+
+    // ------------------------------------------------------------------ кровати: спать можно, точку возрождения не меняют
+
+    @SubscribeEvent
+    public static void onSleepTime(SleepingTimeCheckEvent event) {
+        if (ReturnPoint.isModDimension(event.getEntity().level().dimension())) {
+            event.setResult(Event.Result.ALLOW);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onSetSpawn(PlayerSetSpawnEvent event) {
+        if (ReturnPoint.isModDimension(event.getEntity().level().dimension())) {
+            event.setCanceled(true);
         }
     }
 
@@ -144,14 +201,6 @@ public final class DreadEvents {
                 || !(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof BedBlock) {
-            // В God Us не спят. Кровать ещё тёплая.
-            player.displayClientMessage(Component.translatable("message.divinedread.god_us.bed")
-                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC), true);
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.SUCCESS);
-            return;
-        }
         BlockEntity be = event.getLevel().getBlockEntity(event.getPos());
         if (be instanceof ChestBlockEntity chest && chest.getPersistentData().getBoolean(GodUsArena.STRANGE_TAG)) {
             // Странный сундук щедр, но берёт плату временем.
@@ -170,6 +219,7 @@ public final class DreadEvents {
         GodUsTrial.clearAll();
         WorldEvents.clearAll();
         ChoirTrial.clearAll();
+        HotelTrial.clearAll();
     }
 
     // ------------------------------------------------------------------ команды
@@ -210,6 +260,19 @@ public final class DreadEvents {
                                     p.getDisplayName()), true);
                             return 1;
                         }))
+                .then(Commands.literal("hotel")
+                        .executes(ctx -> {
+                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                            HotelTrial.begin(p);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("command.divinedread.hotel",
+                                    p.getDisplayName()), true);
+                            return 1;
+                        }))
+                .then(Commands.literal("watcher")
+                        .executes(ctx -> {
+                            boolean ok = WorldEvents.spawnWatcher(ctx.getSource().getPlayerOrException());
+                            return ok ? 1 : 0;
+                        }))
                 .then(Commands.literal("countdown")
                         .then(Commands.argument("seconds", IntegerArgumentType.integer(1))
                                 .executes(ctx -> countdown(ctx, ctx.getSource().getPlayerOrException(),
@@ -249,6 +312,7 @@ public final class DreadEvents {
         GodUsTrial.release(player);
         WorldEvents.cancelDance(player);
         ChoirTrial.release(player);
+        HotelTrial.release(player);
         ctx.getSource().sendSuccess(() -> Component.translatable("command.divinedread.release",
                 player.getDisplayName()), true);
         return 1;

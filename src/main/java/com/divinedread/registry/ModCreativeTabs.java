@@ -32,6 +32,12 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.GRAVE_SOIL.get());
                         output.accept(ModItems.WARDROBE.get());
                         output.accept(ModItems.CHOIR_EXIT.get());
+                        output.accept(ModItems.SERVICE_BELL.get());
+                        output.accept(ModItems.BELL_PEDESTAL.get());
+                        output.accept(ModItems.HOTEL_EXIT.get());
+                        output.accept(ModItems.HOTEL_WALLPAPER.get());
+                        output.accept(ModItems.HOTEL_WALLPAPER_TORN.get());
+                        output.accept(ModItems.HOTEL_CARPET.get());
                     })
                     .build());
 

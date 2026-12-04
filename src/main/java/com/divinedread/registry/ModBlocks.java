@@ -2,6 +2,9 @@ package com.divinedread.registry;
 
 import com.divinedread.DivineDread;
 import com.divinedread.block.AltarBlock;
+import com.divinedread.block.BellPedestalBlock;
+import com.divinedread.block.HotelExitBlock;
+import com.divinedread.block.ServiceBellBlock;
 import com.divinedread.block.ChoirExitBlock;
 import com.divinedread.block.WardrobeBlock;
 import com.divinedread.block.CrucifixBlock;
@@ -133,7 +136,43 @@ public final class ModBlocks {
                     .noLootTable()
                     .pushReaction(PushReaction.BLOCK)
                     .sound(SoundType.AMETHYST)
-                    .lightLevel(state -> 12)));
+                    .lightLevel(state -> 8)));
+
+    // ---- Forever Hotel
+    public static final RegistryObject<Block> SERVICE_BELL = BLOCKS.register("service_bell",
+            () -> new ServiceBellBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.GOLD)
+                    .instabreak()
+                    .noCollission()
+                    .noOcclusion()
+                    .pushReaction(PushReaction.DESTROY)
+                    .sound(SoundType.METAL)));
+    public static final RegistryObject<Block> BELL_PEDESTAL = BLOCKS.register("bell_pedestal",
+            () -> new BellPedestalBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1.0F, 3600000.0F)
+                    .noOcclusion()
+                    .noLootTable()
+                    .sound(SoundType.STONE)
+                    .lightLevel(state -> state.getValue(BellPedestalBlock.RUNG) ? 6 : 0)));
+    public static final RegistryObject<Block> HOTEL_EXIT = BLOCKS.register("hotel_exit",
+            () -> new HotelExitBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .strength(-1.0F, 3600000.0F)
+                    .noOcclusion()
+                    .noLootTable()
+                    .pushReaction(PushReaction.BLOCK)
+                    .sound(SoundType.WOOD)
+                    .lightLevel(state -> state.getValue(HotelExitBlock.OPEN) ? 13 : 0)));
+    public static final RegistryObject<Block> HOTEL_WALLPAPER = BLOCKS.register("hotel_wallpaper",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(1.5F)
+                    .sound(SoundType.WOOL)));
+    public static final RegistryObject<Block> HOTEL_WALLPAPER_TORN = BLOCKS.register("hotel_wallpaper_torn",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(1.5F)
+                    .sound(SoundType.WOOL)));
+    public static final RegistryObject<Block> HOTEL_CARPET = BLOCKS.register("hotel_carpet",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.8F)
+                    .sound(SoundType.WOOL)));
 
     private ModBlocks() {}
 }

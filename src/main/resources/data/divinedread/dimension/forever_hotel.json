@@ -1,0 +1,17 @@
+{
+  "type": "divinedread:forever_hotel",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "divinedread:forever_hotel",
+      "lakes": false,
+      "features": false,
+      "layers": [
+        {
+          "block": "minecraft:bedrock",
+          "height": 100
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#divinedread:has_abandoned_chapel",
+  "spawners": {
+    "type": "divinedread:crawler",
+    "weight": 4,
+    "minCount": 1,
+    "maxCount": 1
+  }
+}

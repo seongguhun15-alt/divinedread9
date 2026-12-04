@@ -37,6 +37,13 @@ public final class ModItems {
             () -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.WARDROBE.get(), new Item.Properties()));
     public static final RegistryObject<Item> CHOIR_EXIT = blockItem("choir_exit", ModBlocks.CHOIR_EXIT);
 
+    public static final RegistryObject<Item> SERVICE_BELL = blockItem("service_bell", ModBlocks.SERVICE_BELL);
+    public static final RegistryObject<Item> BELL_PEDESTAL = blockItem("bell_pedestal", ModBlocks.BELL_PEDESTAL);
+    public static final RegistryObject<Item> HOTEL_EXIT = blockItem("hotel_exit", ModBlocks.HOTEL_EXIT);
+    public static final RegistryObject<Item> HOTEL_WALLPAPER = blockItem("hotel_wallpaper", ModBlocks.HOTEL_WALLPAPER);
+    public static final RegistryObject<Item> HOTEL_WALLPAPER_TORN = blockItem("hotel_wallpaper_torn", ModBlocks.HOTEL_WALLPAPER_TORN);
+    public static final RegistryObject<Item> HOTEL_CARPET = blockItem("hotel_carpet", ModBlocks.HOTEL_CARPET);
+
     public static final RegistryObject<Item> SACRED_BOOK = ITEMS.register("sacred_book",
             () -> new SacredBookItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> THORN_CROWN = ITEMS.register("thorn_crown",

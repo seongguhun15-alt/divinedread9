@@ -592,10 +592,9 @@ def worldgen():
                 'biome': '%s:god_us' % MOD,
                 'lakes': False,
                 'features': True,
+                # один слой травы, под ним сразу бедрок: прокопаться и сбежать нельзя
                 'layers': [
-                    {'block': 'minecraft:bedrock', 'height': 1},
-                    {'block': 'minecraft:stone', 'height': 40},
-                    {'block': 'minecraft:dirt', 'height': 3},
+                    {'block': 'minecraft:bedrock', 'height': 44},
                     {'block': 'minecraft:grass_block', 'height': 1},
                 ],
             },
@@ -603,8 +602,7 @@ def worldgen():
     })
     # Бета-стиль: яркая старая трава, голубое небо, облака. Пусто и тихо.
     sky = 0x9EC1FF
-    structures = ['%s:god_us_%s' % (MOD, k) for k in
-                  ('pyramid', 'house', 'tower', 'well', 'graveyard', 'circle', 'gallows', 'throne', 'decoration')]
+    structures = ['%s:god_us_random' % MOD, '%s:god_us_decoration' % MOD]
     write_json(os.path.join(DATA, 'worldgen', 'biome', 'god_us.json'), {
         'has_precipitation': False,
         'temperature': 0.7,
@@ -624,16 +622,14 @@ def worldgen():
                      ['%s:god_us_pale_tree' % MOD, '%s:god_us_dark_tree' % MOD], structures],
     })
 
-    # Постройки God Us: случайно и редко, пирамида - заметно чаще (chance = 1 на столько чанков)
-    rarity = {'pyramid': 26, 'house': 85, 'tower': 95, 'well': 85, 'graveyard': 95, 'circle': 85,
-              'gallows': 95, 'throne': 130, 'decoration': 5}
-    for kind, chance in rarity.items():
+    # Постройки God Us: одна возможная точка на ~3.5 км, не ближе 3 км друг к другу, шанс 10% (см. GodUsStructureFeature).
+    # Мелкий декор (кресты, черепа, следы) - отдельно и часто.
+    for kind, placement in (('random', []), ('decoration', [{'type': 'minecraft:rarity_filter', 'chance': 8}])):
         name = 'god_us_' + kind
         write_json(os.path.join(DATA, 'worldgen', 'configured_feature', name + '.json'),
                    {'type': '%s:%s' % (MOD, name), 'config': {}})
         write_json(os.path.join(DATA, 'worldgen', 'placed_feature', name + '.json'),
-                   {'feature': '%s:%s' % (MOD, name),
-                    'placement': [{'type': 'minecraft:rarity_filter', 'chance': chance}, {'type': 'minecraft:biome'}]})
+                   {'feature': '%s:%s' % (MOD, name), 'placement': placement + [{'type': 'minecraft:biome'}]})
 
     def tree(log, leaves, trunk, foliage):
         return {

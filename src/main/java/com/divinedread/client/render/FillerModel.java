@@ -49,9 +49,9 @@ public class FillerModel extends HierarchicalModel<FillerEntity> {
         body.addOrReplaceChild("left_arm", CubeListBuilder.create()
                 .texOffs(42, 0).addBox(-1.0F, 0.0F, -1.0F, 2, 20, 2), PartPose.offset(4.0F, 1.0F, 0.0F));
         root.addOrReplaceChild("right_leg", CubeListBuilder.create()
-                .texOffs(50, 0).addBox(-1.5F, 0.0F, -1.5F, 3, 18, 3), PartPose.offset(-1.8F, 6.0F, 0.0F));
+                .texOffs(50, 0).addBox(-1.5F, 0.0F, -1.5F, 3, 18, 3), PartPose.offset(-1.5F, 6.0F, 0.0F));
         root.addOrReplaceChild("left_leg", CubeListBuilder.create()
-                .texOffs(50, 0).addBox(-1.5F, 0.0F, -1.5F, 3, 18, 3), PartPose.offset(1.8F, 6.0F, 0.0F));
+                .texOffs(50, 0).addBox(-1.5F, 0.0F, -1.5F, 3, 18, 3), PartPose.offset(1.5F, 6.0F, 0.0F));
         return LayerDefinition.create(mesh, 64, 32);
     }
 
@@ -71,14 +71,15 @@ public class FillerModel extends HierarchicalModel<FillerEntity> {
         if (twitch < 2.0F) {
             head.zRot -= 0.5F;
         }
-        float swing = Mth.cos(limbSwing * 0.55F) * 0.9F * limbSwingAmount;
+        // ноги ровно, без разворота, как у обычного шага; ступни не уходят в стороны
+        float swing = Mth.cos(limbSwing * 0.6662F) * 0.7F * Math.min(1.0F, limbSwingAmount);
         rightLeg.xRot = swing;
         leftLeg.xRot = -swing;
         // руки болтаются с запаздыванием
-        rightArm.xRot = -Mth.cos(limbSwing * 0.55F - 0.6F) * 0.5F * limbSwingAmount;
-        leftArm.xRot = Mth.cos(limbSwing * 0.55F - 0.6F) * 0.5F * limbSwingAmount;
+        rightArm.xRot = -Mth.cos(limbSwing * 0.6662F - 0.6F) * 0.45F * Math.min(1.0F, limbSwingAmount);
+        leftArm.xRot = Mth.cos(limbSwing * 0.6662F - 0.6F) * 0.45F * Math.min(1.0F, limbSwingAmount);
         rightArm.zRot = 0.06F + Mth.sin(ageInTicks * 0.04F) * 0.03F;
         leftArm.zRot = -0.06F - Mth.sin(ageInTicks * 0.04F) * 0.03F;
-        body.xRot = 0.12F + limbSwingAmount * 0.15F; // сутулится, на бегу клонится вперёд
+        body.xRot = 0.08F; // сутулится
     }
 }
