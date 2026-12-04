@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.client.event.SelectMusicEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -22,10 +22,12 @@ public final class DreadMenu {
         }
     }
 
+    /** В меню тишина: музыка меню останавливается, не успев начаться. */
     @SubscribeEvent
-    public static void onSelectMusic(SelectMusicEvent event) {
-        if (Minecraft.getInstance().level == null) {
-            event.setMusic(null); // в меню тишина
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase == TickEvent.Phase.END && mc.level == null) {
+            mc.getMusicManager().stopPlaying();
         }
     }
 
