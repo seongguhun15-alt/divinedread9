@@ -1,0 +1,33 @@
+name: Build mod
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:   # кнопка "Run workflow" вручную
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Ставит Gradle 8.1.1 сам, файлы gradlew / gradle-wrapper.jar из MDK не нужны.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.1.1
+
+      - name: Build
+        run: gradle build --no-daemon
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: divinedread-jar
+          path: build/libs/*.jar

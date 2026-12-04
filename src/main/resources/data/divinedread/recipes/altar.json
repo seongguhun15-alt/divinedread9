@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    " D ",
+    "DDD"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:polished_blackstone"
+    },
+    "D": {
+      "item": "minecraft:deepslate_bricks"
+    }
+  },
+  "result": {
+    "item": "divinedread:altar",
+    "count": 1
+  }
+}

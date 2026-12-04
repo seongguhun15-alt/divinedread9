@@ -1,0 +1,164 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "divinedread:block/crucifix_wood",
+    "wood": "divinedread:block/crucifix_wood",
+    "figure": "divinedread:block/crucifix_figure",
+    "face": "divinedread:block/crucifix_face",
+    "stone": "divinedread:block/stone_cross"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        0,
+        8
+      ],
+      "to": [
+        10,
+        9,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        0,
+        6.5
+      ],
+      "to": [
+        9,
+        2,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#figure"
+        },
+        "east": {
+          "texture": "#figure"
+        },
+        "south": {
+          "texture": "#figure"
+        },
+        "west": {
+          "texture": "#figure"
+        },
+        "up": {
+          "texture": "#figure"
+        },
+        "down": {
+          "texture": "#figure"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        1.5,
+        5.5
+      ],
+      "to": [
+        11,
+        8,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#figure"
+        },
+        "south": {
+          "texture": "#figure"
+        },
+        "west": {
+          "texture": "#figure"
+        },
+        "up": {
+          "texture": "#figure"
+        },
+        "down": {
+          "texture": "#figure"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          2,
+          7
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        4.8,
+        5.6,
+        5.3
+      ],
+      "to": [
+        11.2,
+        6.6,
+        8.7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          2,
+          7
+        ],
+        "axis": "z",
+        "angle": 22.5
+      }
+    }
+  ]
+}

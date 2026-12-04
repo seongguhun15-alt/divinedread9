@@ -1,0 +1,59 @@
+{
+  "hollow_god.arrival": {
+    "sounds": [
+      {
+        "name": "divinedread:hollow_god/arrival",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.divinedread.hollow_god.arrival"
+  },
+  "hollow_god.scream": {
+    "sounds": [
+      {
+        "name": "divinedread:hollow_god/scream"
+      }
+    ],
+    "subtitle": "subtitles.divinedread.hollow_god.scream"
+  },
+  "hollow_god.step": {
+    "sounds": [
+      {
+        "name": "divinedread:hollow_god/step"
+      }
+    ],
+    "subtitle": "subtitles.divinedread.hollow_god.step"
+  },
+  "hollow_god.whisper": {
+    "sounds": [
+      {
+        "name": "divinedread:hollow_god/whisper"
+      }
+    ],
+    "subtitle": "subtitles.divinedread.hollow_god.whisper"
+  },
+  "god_us.drone": {
+    "sounds": [
+      {
+        "name": "divinedread:god_us/drone"
+      }
+    ],
+    "subtitle": "subtitles.divinedread.god_us.drone"
+  },
+  "god_us.clock": {
+    "sounds": [
+      {
+        "name": "divinedread:god_us/clock"
+      }
+    ],
+    "subtitle": "subtitles.divinedread.god_us.clock"
+  },
+  "god_us.exit": {
+    "sounds": [
+      {
+        "name": "divinedread:god_us/exit"
+      }
+    ],
+    "subtitle": "subtitles.divinedread.god_us.exit"
+  }
+}

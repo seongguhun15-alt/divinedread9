@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "divinedread:stone_cross",
+    "divinedread:rusted_stone_cross",
+    "divinedread:bloody_stone_cross",
+    "divinedread:altar",
+    "divinedread:glyph_stone"
+  ]
+}

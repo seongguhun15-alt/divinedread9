@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "divinedread:block/altar"
+    },
+    "lit=true": {
+      "model": "divinedread:block/altar_lit"
+    }
+  }
+}

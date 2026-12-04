@@ -1,0 +1,32 @@
+package com.divinedread.client;
+
+import com.divinedread.client.screen.DoomScreen;
+import com.divinedread.network.DreadPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+
+@OnlyIn(Dist.CLIENT)
+public final class ClientPacketHandler {
+    public static void handle(int kind, int value) {
+        switch (kind) {
+            case DreadPacket.ATMOSPHERE -> ClientDread.setAtmosphere(value != 0);
+            case DreadPacket.MUSIC -> ClientDread.playMusic(value != 0);
+            case DreadPacket.TIMER -> ClientDread.timerTicks = value;
+            case DreadPacket.HUNTED -> ClientDread.hunted = value != 0;
+            case DreadPacket.SCARE -> {
+                if (value == DreadPacket.SCARE_TAKEN) {
+                    ClientDread.startScare();
+                } else {
+                    ClientDread.playMusic(false);
+                    ClientDread.timerTicks = -1;
+                    Minecraft.getInstance().setScreen(new DoomScreen(value == DreadPacket.SCARE_DOOM_DELETE));
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    private ClientPacketHandler() {}
+}

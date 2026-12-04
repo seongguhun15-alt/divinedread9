@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "glyph=0": {
+      "model": "divinedread:block/glyph_stone_0"
+    },
+    "glyph=1": {
+      "model": "divinedread:block/glyph_stone_1"
+    },
+    "glyph=2": {
+      "model": "divinedread:block/glyph_stone_2"
+    },
+    "glyph=3": {
+      "model": "divinedread:block/glyph_stone_3"
+    }
+  }
+}
