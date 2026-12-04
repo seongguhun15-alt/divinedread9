@@ -31,15 +31,18 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Лабиринт бункеров Хора. Сетка GRID x GRID комнат по CELL блоков, стены общие.
- * Путь строится «бэктрекером»: между любыми двумя комнатами ровно один путь, выход один,
- * в самой дальней от старта комнате. Комнаты жилые: здесь когда-то кипела жизнь.
+ * Бункеры Хора: огромные бетонные туннели 5x5 между узлами, с арками и кабелями,
+ * а по бокам туннелей - двери в жилые комнаты (как номера в отеле). Связи узлов - лабиринт с петлями,
+ * выход один, в самом дальнем узле. Здесь когда-то кипела жизнь.
  */
 public final class ChoirMaze {
-    public static final int GRID = 9;
-    public static final int CELL = 8;
+    /** Узлы туннелей: NODES x NODES, расстояние между узлами SPACING. */
+    public static final int NODES = 6;
+    public static final int SPACING = 26;
     public static final int FLOOR_Y = 40;
-    public static final int HEIGHT = 5; // от пола до потолка
+    private static final int TUNNEL_HALF = 2;   // туннель 5 блоков шириной
+    private static final int TUNNEL_HEIGHT = 5;
+    private static final int MARGIN = 16;
 
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
@@ -47,22 +50,24 @@ public final class ChoirMaze {
 
     private enum Room { BARRACKS, KITCHEN, MESS, STORAGE, RADIO, INFIRMARY, WORKSHOP, SHOWERS, CHAPEL, CORRIDOR }
 
-    /** Центр случайной комнаты (для блужданий Filler). */
-    public static Vec3 randomCellCenter(BlockPos origin, RandomSource random) {
-        int i = random.nextInt(GRID);
-        int j = random.nextInt(GRID);
-        return new Vec3(origin.getX() + i * CELL + CELL / 2.0 + 0.5, FLOOR_Y + 1, origin.getZ() + j * CELL + CELL / 2.0 + 0.5);
+    private static int nodeX(BlockPos origin, int i) {
+        return origin.getX() + MARGIN + i * SPACING;
     }
 
-    private static BlockPos cellCenter(BlockPos origin, int i, int j) {
-        return new BlockPos(origin.getX() + i * CELL + CELL / 2, FLOOR_Y + 1, origin.getZ() + j * CELL + CELL / 2);
+    private static int nodeZ(BlockPos origin, int j) {
+        return origin.getZ() + MARGIN + j * SPACING;
+    }
+
+    /** Центр случайного узла туннелей (для блужданий Filler). */
+    public static Vec3 randomCellCenter(BlockPos origin, RandomSource random) {
+        return new Vec3(nodeX(origin, random.nextInt(NODES)) + 0.5, FLOOR_Y + 1, nodeZ(origin, random.nextInt(NODES)) + 0.5);
     }
 
     public static Result build(ServerLevel level, BlockPos origin, RandomSource random) {
-        // ---- лабиринт: east[i][j] - проход в (i+1, j), south[i][j] - проход в (i, j+1)
-        boolean[][] east = new boolean[GRID][GRID];
-        boolean[][] south = new boolean[GRID][GRID];
-        boolean[][] seen = new boolean[GRID][GRID];
+        // ---- связи между узлами: остовное дерево (бэктрекер) + несколько петель
+        boolean[][] east = new boolean[NODES][NODES];
+        boolean[][] south = new boolean[NODES][NODES];
+        boolean[][] seen = new boolean[NODES][NODES];
         ArrayDeque<int[]> stack = new ArrayDeque<>();
         stack.push(new int[]{0, 0});
         seen[0][0] = true;
@@ -72,7 +77,7 @@ public final class ChoirMaze {
             for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
                 int ni = c[0] + d[0];
                 int nj = c[1] + d[1];
-                if (ni >= 0 && nj >= 0 && ni < GRID && nj < GRID && !seen[ni][nj]) {
+                if (ni >= 0 && nj >= 0 && ni < NODES && nj < NODES && !seen[ni][nj]) {
                     next.add(new int[]{ni, nj, d[0], d[1]});
                 }
             }
@@ -88,9 +93,14 @@ public final class ChoirMaze {
             seen[n[0]][n[1]] = true;
             stack.push(new int[]{n[0], n[1]});
         }
+        for (int k = 0; k < 3; k++) { // петли, чтобы от Filler можно было уйти кругом
+            int i = random.nextInt(NODES - 1);
+            int j = random.nextInt(NODES - 1);
+            if (random.nextBoolean()) east[i][j] = true; else south[i][j] = true;
+        }
 
-        // ---- самая дальняя комната от старта (поиск в ширину)
-        int[][] dist = new int[GRID][GRID];
+        // ---- самый дальний узел от старта
+        int[][] dist = new int[NODES][NODES];
         for (int[] row : dist) {
             java.util.Arrays.fill(row, -1);
         }
@@ -106,9 +116,9 @@ public final class ChoirMaze {
                 far = c;
             }
             int[][] links = {
-                    {i + 1, j, (i < GRID - 1 && east[i][j]) ? 1 : 0},
+                    {i + 1, j, (i < NODES - 1 && east[i][j]) ? 1 : 0},
                     {i - 1, j, (i > 0 && east[i - 1][j]) ? 1 : 0},
-                    {i, j + 1, (j < GRID - 1 && south[i][j]) ? 1 : 0},
+                    {i, j + 1, (j < NODES - 1 && south[i][j]) ? 1 : 0},
                     {i, j - 1, (j > 0 && south[i][j - 1]) ? 1 : 0}};
             for (int[] l : links) {
                 if (l[2] == 1 && dist[l[0]][l[1]] < 0) {
@@ -118,101 +128,205 @@ public final class ChoirMaze {
             }
         }
 
-        // ---- оболочка: весь объём - бетон, потом вырезаем комнаты
-        int size = GRID * CELL;
-        int ox = origin.getX();
-        int oz = origin.getZ();
-        for (int x = 0; x <= size; x++) {
-            for (int z = 0; z <= size; z++) {
-                set(level, ox + x, FLOOR_Y, oz + z, floor(random));
-                for (int y = 1; y < HEIGHT; y++) {
-                    set(level, ox + x, FLOOR_Y + y, oz + z, y == 1 ? Blocks.GRAY_CONCRETE.defaultBlockState()
-                            : Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState());
+        // ---- вырезаем туннели и узлы; стены ставим вокруг вырезанного
+        java.util.Set<Long> air = new java.util.HashSet<>();
+        for (int i = 0; i < NODES; i++) {
+            for (int j = 0; j < NODES; j++) {
+                int nx = nodeX(origin, i);
+                int nz = nodeZ(origin, j);
+                carve(air, nx - 3, nz - 3, nx + 3, nz + 3, TUNNEL_HEIGHT);
+                if (i < NODES - 1 && east[i][j]) {
+                    carve(air, nx, nz - TUNNEL_HALF, nx + SPACING, nz + TUNNEL_HALF, TUNNEL_HEIGHT);
                 }
-                set(level, ox + x, FLOOR_Y + HEIGHT, oz + z, Blocks.SMOOTH_STONE.defaultBlockState());
+                if (j < NODES - 1 && south[i][j]) {
+                    carve(air, nx - TUNNEL_HALF, nz, nx + TUNNEL_HALF, nz + SPACING, TUNNEL_HEIGHT);
+                }
+            }
+        }
+        for (long l : air) {
+            BlockPos p = BlockPos.of(l);
+            level.setBlock(p, Blocks.AIR.defaultBlockState(), FLAGS);
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                BlockPos q = p.relative(d);
+                if (air.contains(q.asLong())) {
+                    continue;
+                }
+                BlockState shell = d == net.minecraft.core.Direction.DOWN ? floor(random)
+                        : d == net.minecraft.core.Direction.UP ? Blocks.SMOOTH_STONE.defaultBlockState()
+                        : (q.getY() == FLOOR_Y + 1 ? Blocks.GRAY_CONCRETE : Blocks.LIGHT_GRAY_CONCRETE).defaultBlockState();
+                level.setBlock(q, shell, FLAGS);
             }
         }
 
-        // ---- комнаты и проходы
-        for (int i = 0; i < GRID; i++) {
-            for (int j = 0; j < GRID; j++) {
-                int x0 = ox + i * CELL;
-                int z0 = oz + j * CELL;
-                for (int x = 1; x < CELL; x++) {
-                    for (int z = 1; z < CELL; z++) {
-                        for (int y = 1; y < HEIGHT; y++) {
-                            set(level, x0 + x, FLOOR_Y + y, z0 + z, Blocks.AIR.defaultBlockState());
+        // ---- рёбра-арки, кабели, мусор вдоль туннелей; комнаты по бокам
+        List<Room> kinds = new ArrayList<>(java.util.Arrays.asList(Room.values()));
+        List<int[]> rooms = new ArrayList<>();
+        for (int i = 0; i < NODES; i++) {
+            for (int j = 0; j < NODES; j++) {
+                int nx = nodeX(origin, i);
+                int nz = nodeZ(origin, j);
+                if (i < NODES - 1 && east[i][j]) {
+                    tunnelDetails(level, random, nx, nz, true);
+                    for (int t : new int[]{5, 14}) {
+                        for (int side = -1; side <= 1; side += 2) {
+                            Collections.shuffle(kinds, new java.util.Random(random.nextLong()));
+                            sideRoom(level, random, rooms, kinds.get(0), nx + t, nz, side, true);
                         }
                     }
                 }
-                if (i < GRID - 1 && east[i][j]) {
-                    doorway(level, x0 + CELL, z0 + 3, true);
-                }
-                if (j < GRID - 1 && south[i][j]) {
-                    doorway(level, x0 + 3, z0 + CELL, false);
-                }
-            }
-        }
-
-        // ---- обстановка
-        List<Room> rooms = new ArrayList<>();
-        for (Room r : Room.values()) {
-            rooms.add(r);
-        }
-        for (int i = 0; i < GRID; i++) {
-            for (int j = 0; j < GRID; j++) {
-                int x0 = ox + i * CELL;
-                int z0 = oz + j * CELL;
-                if (i == 0 && j == 0) {
-                    startRoom(level, x0, z0);
-                } else if (i == far[0] && j == far[1]) {
-                    exitRoom(level, x0, z0, east, south, i, j);
-                } else {
-                    Collections.shuffle(rooms, new java.util.Random(random.nextLong()));
-                    furnish(level, random, rooms.get(0), x0, z0);
+                if (j < NODES - 1 && south[i][j]) {
+                    tunnelDetails(level, random, nx, nz, false);
+                    for (int t : new int[]{5, 14}) {
+                        for (int side = -1; side <= 1; side += 2) {
+                            Collections.shuffle(kinds, new java.util.Random(random.nextLong()));
+                            sideRoom(level, random, rooms, kinds.get(0), nx, nz + t, side, false);
+                        }
+                    }
                 }
             }
         }
 
-        BlockPos start = cellCenter(origin, 0, 0);
-        BlockPos exit = cellCenter(origin, far[0], far[1]);
-        // Filler появляется в комнате на полпути к выходу, чтобы не сразу у старта
+        int sx = nodeX(origin, 0);
+        int sz = nodeZ(origin, 0);
+        startNode(level, sx, sz);
+        int ex = nodeX(origin, far[0]);
+        int ez = nodeZ(origin, far[1]);
+        exitNode(level, ex, ez);
+
         int[] mid = far;
-        for (int i = 0; i < GRID; i++) {
-            for (int j = 0; j < GRID; j++) {
-                if (dist[i][j] >= dist[far[0]][far[1]] / 2 && dist[i][j] <= dist[far[0]][far[1]] / 2 + 2
-                        && (i + j) > 4) {
+        for (int i = 0; i < NODES; i++) {
+            for (int j = 0; j < NODES; j++) {
+                if (dist[i][j] == dist[far[0]][far[1]] / 2 && (i + j) > 2) {
                     mid = new int[]{i, j};
                 }
             }
         }
-        return new Result(start, exit, cellCenter(origin, mid[0], mid[1]));
+        return new Result(new BlockPos(sx, FLOOR_Y + 1, sz), new BlockPos(ex, FLOOR_Y + 1, ez),
+                new BlockPos(nodeX(origin, mid[0]), FLOOR_Y + 1, nodeZ(origin, mid[1])));
+    }
+
+    private static void carve(java.util.Set<Long> air, int x1, int z1, int x2, int z2, int height) {
+        for (int x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
+            for (int z = Math.min(z1, z2); z <= Math.max(z1, z2); z++) {
+                for (int y = 1; y <= height; y++) {
+                    air.add(BlockPos.asLong(x, FLOOR_Y + y, z));
+                }
+            }
+        }
+    }
+
+    /** Арки из железа каждые 6 блоков, кабели под потолком, рельсы и мусор. */
+    private static void tunnelDetails(ServerLevel level, RandomSource random, int nx, int nz, boolean alongX) {
+        for (int t = 4; t < SPACING - 3; t++) {
+            int x = alongX ? nx + t : nx;
+            int z = alongX ? nz : nz + t;
+            if (t % 6 == 0) {
+                for (int k = -TUNNEL_HALF - 1; k <= TUNNEL_HALF + 1; k++) {
+                    int ax = alongX ? x : x + k;
+                    int az = alongX ? z + k : z;
+                    set(level, ax, FLOOR_Y + TUNNEL_HEIGHT + 1, az, Blocks.IRON_BLOCK.defaultBlockState());
+                }
+                for (int y = 1; y <= TUNNEL_HEIGHT; y++) {
+                    int w = TUNNEL_HALF + 1;
+                    set(level, alongX ? x : x - w, FLOOR_Y + y, alongX ? z - w : z, Blocks.IRON_BLOCK.defaultBlockState());
+                    set(level, alongX ? x : x + w, FLOOR_Y + y, alongX ? z + w : z, Blocks.IRON_BLOCK.defaultBlockState());
+                }
+            }
+            // два кабеля вдоль потолка
+            Direction.Axis axis = alongX ? Direction.Axis.X : Direction.Axis.Z;
+            for (int k : new int[]{-TUNNEL_HALF, TUNNEL_HALF}) {
+                set(level, alongX ? x : x + k, FLOOR_Y + TUNNEL_HEIGHT, alongX ? z + k : z,
+                        Blocks.CHAIN.defaultBlockState().setValue(BlockStateProperties.AXIS, axis));
+            }
+            // жёлтая разметка по центру пола
+            if (t % 3 != 0) {
+                set(level, x, FLOOR_Y, z, Blocks.YELLOW_CONCRETE.defaultBlockState());
+            }
+            if (random.nextInt(14) == 0) {
+                int k = random.nextBoolean() ? TUNNEL_HALF : -TUNNEL_HALF;
+                BlockState junk = switch (random.nextInt(5)) {
+                    case 0 -> Blocks.BARREL.defaultBlockState();
+                    case 1 -> Blocks.COBWEB.defaultBlockState();
+                    case 2 -> Blocks.SPRUCE_TRAPDOOR.defaultBlockState();
+                    case 3 -> Blocks.CANDLE.defaultBlockState();
+                    default -> Blocks.OAK_PLANKS.defaultBlockState();
+                };
+                set(level, alongX ? x : x + k, FLOOR_Y + 1, alongX ? z + k : z, junk);
+            }
+        }
+    }
+
+    /**
+     * Комната 7x7 сбоку туннеля (как номер в отеле). t - начало комнаты вдоль туннеля,
+     * side - с какой стороны. Обстановку ставит furnish(), дверь - посередине стены у туннеля.
+     */
+    private static void sideRoom(ServerLevel level, RandomSource random, List<int[]> rooms, Room kind, int tx, int tz,
+                                 int side, boolean alongX) {
+        int wall = TUNNEL_HALF + 1; // стена туннеля
+        int x0;
+        int z0;
+        if (alongX) {
+            x0 = tx - 1;
+            z0 = side > 0 ? tz + wall : tz - wall - 8;
+        } else {
+            z0 = tz - 1;
+            x0 = side > 0 ? tx + wall : tx - wall - 8;
+        }
+        for (int[] r : rooms) { // комнаты из соседних туннелей не должны налезать друг на друга
+            if (x0 <= r[0] + 8 && r[0] <= x0 + 8 && z0 <= r[1] + 8 && r[1] <= z0 + 8) {
+                return;
+            }
+        }
+        rooms.add(new int[]{x0, z0});
+        for (int x = 0; x <= 8; x++) {
+            for (int z = 0; z <= 8; z++) {
+                boolean edge = x == 0 || x == 8 || z == 0 || z == 8;
+                set(level, x0, z0, x, 0, z, floor(random));
+                for (int y = 1; y <= 4; y++) {
+                    set(level, x0, z0, x, y, z, edge ? (y == 1 ? Blocks.GRAY_CONCRETE : Blocks.LIGHT_GRAY_CONCRETE)
+                            .defaultBlockState() : Blocks.AIR.defaultBlockState());
+                }
+                set(level, x0, z0, x, 5, z, Blocks.SMOOTH_STONE.defaultBlockState());
+            }
+        }
+        // дверной проём 2x3 в стене, обращённой к туннелю
+        for (int k = 3; k <= 4; k++) {
+            for (int y = 1; y <= 3; y++) {
+                if (alongX) {
+                    set(level, x0, z0, k, y, side > 0 ? 0 : 8, Blocks.AIR.defaultBlockState());
+                } else {
+                    set(level, x0, z0, side > 0 ? 0 : 8, y, k, Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        furnish(level, random, kind, x0, z0);
+    }
+
+    private static void startNode(ServerLevel level, int nx, int nz) {
+        set(level, nx - 3, FLOOR_Y + 1, nz - 3, Blocks.LECTERN.defaultBlockState()
+                .setValue(LecternBlock.FACING, Direction.SOUTH).setValue(LecternBlock.HAS_BOOK, true));
+        if (level.getBlockEntity(new BlockPos(nx - 3, FLOOR_Y + 1, nz - 3)) instanceof LecternBlockEntity lectern) {
+            lectern.setBook(LoreBooks.note("choir", 3));
+        }
+        set(level, nx + 3, FLOOR_Y + 1, nz - 3, Blocks.CANDLE.defaultBlockState());
+        set(level, nx + 3, FLOOR_Y + 1, nz + 3, Blocks.BARREL.defaultBlockState());
+    }
+
+    /** Гермодверь: выход в центре дальнего узла. */
+    private static void exitNode(ServerLevel level, int nx, int nz) {
+        for (int y = 1; y <= 3; y++) {
+            set(level, nx - 1, FLOOR_Y + y, nz, Blocks.IRON_BLOCK.defaultBlockState());
+            set(level, nx + 1, FLOOR_Y + y, nz, Blocks.IRON_BLOCK.defaultBlockState());
+        }
+        set(level, nx, FLOOR_Y + 3, nz, Blocks.IRON_BLOCK.defaultBlockState());
+        set(level, nx, FLOOR_Y + 1, nz, ModBlocks.CHOIR_EXIT.get().defaultBlockState());
+        set(level, nx, FLOOR_Y + 2, nz, ModBlocks.CHOIR_EXIT.get().defaultBlockState());
     }
 
     private static BlockState floor(RandomSource random) {
         int k = random.nextInt(10);
         return (k < 6 ? Blocks.POLISHED_ANDESITE : k < 9 ? Blocks.SMOOTH_STONE : Blocks.CRACKED_STONE_BRICKS)
                 .defaultBlockState();
-    }
-
-    /** Проход 2 блока шириной и 3 высотой; рама из гладкого камня. */
-    private static void doorway(ServerLevel level, int x, int z, boolean alongZ) {
-        for (int k = 0; k < 2; k++) {
-            for (int y = 1; y <= 3; y++) {
-                if (alongZ) {
-                    set(level, x, FLOOR_Y + y, z + k, Blocks.AIR.defaultBlockState());
-                } else {
-                    set(level, x + k, FLOOR_Y + y, z, Blocks.AIR.defaultBlockState());
-                }
-            }
-        }
-        for (int k = -1; k <= 2; k++) {
-            if (alongZ) {
-                set(level, x, FLOOR_Y + 4, z + k, Blocks.IRON_BLOCK.defaultBlockState());
-            } else {
-                set(level, x + k, FLOOR_Y + 4, z, Blocks.IRON_BLOCK.defaultBlockState());
-            }
-        }
     }
 
     private static void set(ServerLevel level, int x, int y, int z, BlockState state) {
@@ -375,28 +489,6 @@ public final class ChoirMaze {
                 }
             }
         }
-    }
-
-    private static void startRoom(ServerLevel level, int x0, int z0) {
-        set(level, x0, z0, 1, 1, 1, Blocks.LECTERN.defaultBlockState()
-                .setValue(LecternBlock.FACING, Direction.SOUTH).setValue(LecternBlock.HAS_BOOK, true));
-        if (level.getBlockEntity(new BlockPos(x0 + 1, FLOOR_Y + 1, z0 + 1)) instanceof LecternBlockEntity lectern) {
-            lectern.setBook(LoreBooks.note("choir", 3));
-        }
-        set(level, x0, z0, 7, 1, 1, Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.LIT, false));
-        wardrobe(level, x0, z0, 1, 7, Direction.EAST);
-        bed(level, x0, z0, 7, 6, Blocks.GRAY_BED);
-    }
-
-    private static void exitRoom(ServerLevel level, int x0, int z0, boolean[][] east, boolean[][] south, int i, int j) {
-        // Тяжёлая гермодверь: выход в центре комнаты, вокруг зелёный свет
-        set(level, x0, z0, 4, 1, 4, ModBlocks.CHOIR_EXIT.get().defaultBlockState());
-        set(level, x0, z0, 4, 2, 4, ModBlocks.CHOIR_EXIT.get().defaultBlockState());
-        for (int[] c : new int[][]{{3, 4}, {5, 4}}) {
-            set(level, x0, z0, c[0], 1, c[1], Blocks.IRON_BLOCK.defaultBlockState());
-            set(level, x0, z0, c[0], 2, c[1], Blocks.IRON_BLOCK.defaultBlockState());
-        }
-        set(level, x0, z0, 4, 3, 4, Blocks.IRON_BLOCK.defaultBlockState());
     }
 
     private ChoirMaze() {}

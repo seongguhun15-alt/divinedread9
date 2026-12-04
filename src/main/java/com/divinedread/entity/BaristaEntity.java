@@ -32,7 +32,22 @@ import org.jetbrains.annotations.Nullable;
  */
 public class BaristaEntity extends Monster {
     private static final int MAX_BELLS_NEAR = 14;
-    private int bellTimer = 120;
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> RUSHING =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(BaristaEntity.class,
+                    net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    private int bellTimer = 200;
+    private boolean noticed;
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(RUSHING, false);
+    }
+
+    /** Заметил игрока и бежит на него. */
+    public boolean isRushing() {
+        return this.entityData.get(RUSHING);
+    }
 
     public BaristaEntity(EntityType<? extends BaristaEntity> type, Level level) {
         super(type, level);
@@ -53,7 +68,7 @@ public class BaristaEntity extends Monster {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.15D, false));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 2.1D, false)); // заметил - бежит очень быстро
         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7D));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 16.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -66,10 +81,19 @@ public class BaristaEntity extends Monster {
         if (level().isClientSide) {
             return;
         }
-        // хромота: каждый второй шаг почти на месте
-        double limp = 0.3 + 0.7 * Math.abs(Mth.sin(tickCount * 0.16F));
-        Vec3 v = getDeltaMovement();
-        setDeltaMovement(v.x * limp, v.y, v.z * limp);
+        boolean rushing = getTarget() instanceof Player target && target.isAlive() && hasLineOfSight(target);
+        if (rushing && !noticed) {
+            // заметил: звонит в звоночек и срывается с места
+            level().playSound(null, blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 1.0F, 2.0F);
+        }
+        noticed = rushing;
+        this.entityData.set(RUSHING, rushing);
+        if (!rushing) {
+            // хромота: каждый второй шаг почти на месте
+            double limp = 0.3 + 0.7 * Math.abs(Mth.sin(tickCount * 0.16F));
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(v.x * limp, v.y, v.z * limp);
+        }
 
         if (level().dimension() == HotelTrial.HOTEL && --bellTimer <= 0) {
             bellTimer = 160 + getRandom().nextInt(200);
@@ -112,5 +136,11 @@ public class BaristaEntity extends Monster {
     @Override
     protected SoundEvent getDeathSound() {
         return SoundEvents.WOOD_BREAK;
+    }
+
+    /** Монстров мода нельзя ранить: от них можно только бежать и прятаться. */
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, amount);
     }
 }

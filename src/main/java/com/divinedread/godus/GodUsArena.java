@@ -69,7 +69,7 @@ public final class GodUsArena {
      * Арена испытания: точка прибытия и одна гарантированная пирамида подальше.
      * Остальные постройки (и другие пирамиды) появляются сами при генерации мира God Us, случайно и редко.
      */
-    public static void build(ServerLevel level, int cx, int cz, RandomSource random) {
+    public static net.minecraft.core.BlockPos build(ServerLevel level, int cx, int cz, RandomSource random) {
         long start = System.nanoTime();
         double angle = random.nextDouble() * Math.PI * 2.0;
         int distance = 115 + random.nextInt(50);
@@ -78,6 +78,7 @@ public final class GodUsArena {
         pyramid(builder(level, random, pyramid, cx, cz));
         arrival(new Builder(level, random, cx, GodUsTrial.GROUND_Y, cz, Rotation.NONE));
         DivineDread.LOGGER.info("God Us arena built at {} {} in {} ms", cx, cz, (System.nanoTime() - start) / 1_000_000);
+        return new net.minecraft.core.BlockPos(pyramid.x(), GodUsTrial.GROUND_Y + 1, pyramid.z());
     }
 
     /** Постройки, которые появляются при генерации мира God Us. */

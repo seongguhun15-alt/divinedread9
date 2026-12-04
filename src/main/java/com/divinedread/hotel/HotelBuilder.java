@@ -132,7 +132,7 @@ public final class HotelBuilder {
             pedestals.add(new BlockPos(ox + i * 2, FLOOR_Y + 1, oz + 6));
         }
         return new Result(new BlockPos(ox, FLOOR_Y + 1, oz + 1), new BlockPos(ox, FLOOR_Y + 1, oz + 8),
-                pedestals, new BlockPos(ox + 40, FLOOR_Y + 1, oz + 20));
+                pedestals, new BlockPos(ox + 2, FLOOR_Y + 1, oz - 6)); // за стойкой ресепшена
     }
 
     private void corridor(int x1, int z1, int x2, int z2) {
@@ -185,6 +185,10 @@ public final class HotelBuilder {
                 .setValue(BedBlock.PART, BedPart.HEAD));
         // тумбочка с лампой
         set(x0 + 1, 1, zFar, Blocks.BARREL);
+        if (random.nextInt(3) != 0) { // в тумбочке - вещи постояльцев
+            net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity.setLootTable(level, random,
+                    new BlockPos(ox + x0 + 1, FLOOR_Y + 1, oz + zFar), com.divinedread.DivineDread.id("chests/hotel/room"));
+        }
         set(x0 + 1, 2, zFar, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, false));
         if (!trashed && random.nextBoolean()) {
             // шкаф в углу - в нём можно спрятаться от Баристы

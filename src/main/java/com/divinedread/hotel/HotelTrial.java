@@ -97,13 +97,6 @@ public final class HotelTrial {
         player.fallDistance = 0.0F;
         ModNetwork.send(player, DreadPacket.FADE, 40);
         spawnBarista(player, hotel, t);
-        player.connection.send(new ClientboundSetTitlesAnimationPacket(20, 70, 30));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("title.divinedread.hotel.sub")
-                .withStyle(ChatFormatting.GRAY)));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("title.divinedread.hotel")
-                .withStyle(ChatFormatting.GOLD)));
-        player.sendSystemMessage(Component.translatable("message.divinedread.hotel.arrive")
-                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
     }
 
     private static void spawnBarista(ServerPlayer player, ServerLevel level, CompoundTag t) {
@@ -115,6 +108,13 @@ public final class HotelTrial {
         barista.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0.0F, 0.0F);
         BARISTAS.put(player.getUUID(), barista.getUUID());
         level.addFreshEntity(barista);
+    }
+
+    /** Ключ от номера: назад в лобби. */
+    @org.jetbrains.annotations.Nullable
+    public static BlockPos lobby(ServerPlayer player) {
+        CompoundTag t = data(player);
+        return t != null && t.getBoolean("active") ? BlockPos.of(t.getLong("spawn")) : null;
     }
 
     public static void tick(ServerPlayer player) {
@@ -163,8 +163,6 @@ public final class HotelTrial {
             return;
         }
         int rung = countRung(player, t);
-        player.displayClientMessage(Component.translatable("message.divinedread.hotel.bells", rung, 5)
-                .withStyle(ChatFormatting.GOLD), true);
         if (rung >= 5 && !t.getBoolean("opened")) {
             open(player, t);
         }
@@ -180,10 +178,6 @@ public final class HotelTrial {
             }
         }
         player.level().playSound(null, exit, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0F, 0.5F);
-        player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("title.divinedread.hotel.open.sub")
-                .withStyle(ChatFormatting.GRAY)));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
     }
 
     public static void tryExit(ServerPlayer player) {
@@ -193,11 +187,6 @@ public final class HotelTrial {
         }
         end(player);
         player.playNotifySound(ModSounds.EXIT.get(), SoundSource.MASTER, 1.0F, 0.9F);
-        player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 30));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("title.divinedread.hotel.escaped.sub")
-                .withStyle(ChatFormatting.GRAY)));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("title.divinedread.hotel.escaped")
-                .withStyle(ChatFormatting.WHITE)));
     }
 
     public static boolean onDeath(ServerPlayer player) {

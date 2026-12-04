@@ -1,8 +1,23 @@
 package com.divinedread.registry;
 
 import com.divinedread.DivineDread;
+import com.divinedread.item.AngelsTearItem;
+import com.divinedread.item.CensorBladeItem;
+import com.divinedread.item.DreadArmorItem;
+import com.divinedread.item.DreadDrinkItem;
+import com.divinedread.item.DreadItem;
+import com.divinedread.item.FaithCompassItem;
+import com.divinedread.item.GraveShovelItem;
+import com.divinedread.item.HolyWaterItem;
+import com.divinedread.item.HotelKeyItem;
+import com.divinedread.item.ModArmorMaterials;
 import com.divinedread.item.SacredBookItem;
+import com.divinedread.item.TuningForkItem;
 import com.divinedread.item.ThornCrownItem;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -48,6 +63,44 @@ public final class ModItems {
             () -> new SacredBookItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> THORN_CROWN = ITEMS.register("thorn_crown",
             () -> new ThornCrownItem(new Item.Properties().rarity(Rarity.RARE)));
+
+    // ---- Вещи локаций
+    private static Item.Properties one() {
+        return new Item.Properties().stacksTo(1);
+    }
+
+    // God Us
+    public static final RegistryObject<Item> CENSOR_BLADE = ITEMS.register("censor_blade",
+            () -> new CensorBladeItem(new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> PYRAMID_SHARD = ITEMS.register("pyramid_shard",
+            () -> new DreadItem(new Item.Properties()));
+    public static final RegistryObject<Item> FAITH_COMPASS = ITEMS.register("faith_compass",
+            () -> new FaithCompassItem(one().rarity(Rarity.UNCOMMON)));
+    // Бункеры Хора
+    public static final RegistryObject<Item> GAS_MASK = ITEMS.register("gas_mask",
+            () -> new DreadArmorItem(ModArmorMaterials.GAS, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> SILENT_BOOTS = ITEMS.register("silent_boots",
+            () -> new DreadArmorItem(ModArmorMaterials.SILENT, ArmorItem.Type.BOOTS, new Item.Properties()));
+    public static final RegistryObject<Item> TUNING_FORK = ITEMS.register("tuning_fork",
+            () -> new TuningForkItem(new Item.Properties().durability(24)));
+    public static final RegistryObject<Item> BUNKER_RATION = ITEMS.register("bunker_ration",
+            () -> new DreadItem(new Item.Properties().food(new FoodProperties.Builder().nutrition(7).saturationMod(0.7F)
+                    .effect(() -> new MobEffectInstance(MobEffects.NIGHT_VISION, 20 * 25, 0), 1.0F).build())));
+    // Forever Hotel
+    public static final RegistryObject<Item> HOTEL_KEY = ITEMS.register("hotel_key",
+            () -> new HotelKeyItem(new Item.Properties().durability(3).rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> BARISTA_COFFEE = ITEMS.register("barista_coffee",
+            () -> new DreadDrinkItem(new Item.Properties().stacksTo(16).food(new FoodProperties.Builder().nutrition(2)
+                    .saturationMod(0.3F).alwaysEat()
+                    .effect(() -> new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 40, 1), 1.0F)
+                    .effect(() -> new MobEffectInstance(MobEffects.DIG_SPEED, 20 * 40, 0), 1.0F).build())));
+    // Кладбища и обычный мир
+    public static final RegistryObject<Item> GRAVE_SHOVEL = ITEMS.register("grave_shovel",
+            () -> new GraveShovelItem(new Item.Properties()));
+    public static final RegistryObject<Item> HOLY_WATER = ITEMS.register("holy_water",
+            () -> new HolyWaterItem(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> ANGELS_TEAR = ITEMS.register("angels_tear",
+            () -> new AngelsTearItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
 
     private ModItems() {}
 }

@@ -72,6 +72,10 @@ public class FillerEntity extends PathfinderMob {
         goal = pos;
     }
 
+    public boolean isChasing() {
+        return state == State.CHASE;
+    }
+
     /** Шкала красная: точно знает, где игрок, и идёт прямо к нему. */
     public void hunt(ServerPlayer player) {
         setState(State.CHASE);

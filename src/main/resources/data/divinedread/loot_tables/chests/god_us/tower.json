@@ -112,6 +112,26 @@
           "type": "minecraft:item",
           "name": "minecraft:ender_eye",
           "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "divinedread:censor_blade",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "divinedread:pyramid_shard",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
         }
       ]
     }

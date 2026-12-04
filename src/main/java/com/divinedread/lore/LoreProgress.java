@@ -30,9 +30,6 @@ public final class LoreProgress {
         }
         persisted.putInt(KEY, current | milestone.bit());
         root.put(PERSISTED, persisted);
-        player.displayClientMessage(
-                Component.translatable("message.divinedread.page_unlocked").withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC),
-                true);
         return true;
     }
 

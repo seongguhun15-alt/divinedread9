@@ -25,11 +25,11 @@ public final class DreadOverlays {
         }
         Font font = mc.font;
         if (ClientDread.hunted()) {
+            // время вышло: только мигающие красные нули, без слов
             boolean blink = (mc.level.getGameTime() / 6) % 2 == 0;
-            Component text = Component.translatable("hud.divinedread.hunted");
             g.pose().pushPose();
             g.pose().scale(2.0F, 2.0F, 1.0F);
-            g.drawCenteredString(font, text, width / 4, 6, blink ? 0xFFFF2020 : 0xFF900000);
+            g.drawCenteredString(font, "0:00", width / 4, 5, blink ? 0xFFFF2020 : 0xFF600000);
             g.pose().popPose();
             return;
         }
@@ -44,7 +44,6 @@ public final class DreadOverlays {
         g.pose().scale(2.0F, 2.0F, 1.0F);
         g.drawCenteredString(font, time, width / 4, 5, color);
         g.pose().popPose();
-        g.drawCenteredString(font, Component.translatable("hud.divinedread.find_exit"), width / 2, 28, 0xFF9A9A9A);
     }
 
     public static final ResourceLocation FILLER_FACE = DivineDread.id("textures/gui/filler_face.png");
@@ -59,16 +58,13 @@ public final class DreadOverlays {
         int w = 122;
         int x = width / 2 - w / 2;
         int y = height - 58;
-        g.fill(x - 1, y - 1, x + w + 1, y + 6, 0xAA000000);
+        // рамка зеленеет, когда ты спрятан в шкафу
+        g.fill(x - 1, y - 1, x + w + 1, y + 6, ClientDread.hidden() ? 0xCC2E6B2E : 0xAA000000);
         int fill = (int) (w * noise / 100.0F);
         int color = noise < 35 ? 0xFF4FA34F : noise < 65 ? 0xFFD8B23A : 0xFFD03A2A;
         g.fill(x, y, x + fill, y + 5, color);
         int mark = x + (int) (w * 0.3F); // примерно здесь Filler начинает слышать вблизи
         g.fill(mark, y - 2, mark + 1, y + 7, 0x88FFFFFF);
-        g.drawCenteredString(mc.font, Component.translatable("hud.divinedread.noise"), width / 2, y - 11, 0xFF9A9A9A);
-        if (ClientDread.hidden()) {
-            g.drawCenteredString(mc.font, Component.translatable("hud.divinedread.hidden"), width / 2, y - 22, 0xFF6FB06F);
-        }
     }
 
     /** Скример Filler: чёрная фигура в упор. */

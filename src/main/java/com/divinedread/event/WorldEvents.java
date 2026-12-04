@@ -44,6 +44,13 @@ public final class WorldEvents {
     private static final String CROSS_COUNTDOWN = "divinedread_cross_countdown";
     private static final String CHOIR_COUNTDOWN = "divinedread_choir_countdown";
     private static final String WATCHER_COUNTDOWN = "divinedread_watcher_countdown";
+    private static final String MYSTIC_STARTED = "divinedread_mystic_started";
+    /** Первые три дня тихо. На четвёртый день мистика начинается гарантированно. */
+    public static final int MYSTIC_DAY = 4;
+
+    public static boolean mysticDay(ServerPlayer player) {
+        return player.server.overworld().getDayTime() / 24000L + 1 >= MYSTIC_DAY;
+    }
 
     private static final int DANCE_TICKS = 300;   // 15 секунд хоровода
     private static final int STARE_TICKS = 50;    // все смотрят на игрока
@@ -83,7 +90,17 @@ public final class WorldEvents {
                 || com.divinedread.hotel.HotelTrial.isActive(player)) {
             return;
         }
+        if (!mysticDay(player)) {
+            return; // первые три дня - тишина
+        }
         CompoundTag data = PlayerData.persisted(player);
+        if (!data.getBoolean(MYSTIC_STARTED)) {
+            // день четвёртый: кресты сразу, Пустой Бог - через пару минут
+            data.putBoolean(MYSTIC_STARTED, true);
+            spawnCrosses(player);
+            HollowGodEvent.setCountdown(player, (2 + player.getRandom().nextInt(3)) * 60 * 20);
+            return;
+        }
         if (DreadConfig.CROSSES_ENABLED.get() && countdown(player, data, CROSS_COUNTDOWN,
                 DreadConfig.CROSSES_MIN_MINUTES.get(), DreadConfig.CROSSES_MAX_MINUTES.get())) {
             spawnCrosses(player);

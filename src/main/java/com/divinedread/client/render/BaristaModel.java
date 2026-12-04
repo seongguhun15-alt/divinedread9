@@ -69,8 +69,12 @@ public class BaristaModel extends HierarchicalModel<BaristaEntity> {
                 .texOffs(40, 29).addBox(-2.0F, 0.0F, -2.0F, 4, 9, 4), PartPose.offset(0.0F, 7.0F, 0.0F));
         PartDefinition rightArm = body.addOrReplaceChild("right_arm", CubeListBuilder.create()
                 .texOffs(48, 0).addBox(-2.0F, -2.0F, -2.0F, 4, 9, 4), PartPose.offset(-6.0F, -14.0F, 0.0F));
-        rightArm.addOrReplaceChild("right_forearm", CubeListBuilder.create()
+        PartDefinition rightForearm = rightArm.addOrReplaceChild("right_forearm", CubeListBuilder.create()
                 .texOffs(40, 42).addBox(-2.0F, 0.0F, -2.0F, 4, 9, 4), PartPose.offset(0.0F, 7.0F, 0.0F));
+        // звоночек в руке, как у портье
+        rightForearm.addOrReplaceChild("bell", CubeListBuilder.create()
+                .texOffs(32, 6).addBox(-1.5F, 0.0F, -1.5F, 3, 2, 3)
+                .texOffs(44, 6).addBox(-0.5F, -1.0F, -0.5F, 1, 1, 1), PartPose.offset(0.0F, 10.0F, -1.0F));
         return LayerDefinition.create(mesh, 64, 64);
     }
 
@@ -103,6 +107,22 @@ public class BaristaModel extends HierarchicalModel<BaristaEntity> {
         rightArm.yRot = -0.6F;
         rightForearm.zRot = -1.1F + Mth.sin(ageInTicks * 0.2F) * 0.1F;
 
+        if (entity.isRushing()) {
+            // бежит: вывернутые ноги молотят, звоночек поднят над головой, тело наклонено вперёд
+            float r = Mth.cos(ageInTicks * 0.9F);
+            leftLeg.xRot = r * 1.1F;
+            rightLeg.xRot = -r * 1.0F;
+            rightLeg.yRot = 0.9F;
+            rightShin.xRot = -0.75F;
+            body.xRot = 0.55F;
+            body.zRot = Mth.sin(ageInTicks * 0.9F) * 0.12F;
+            rightArm.xRot = -2.9F;
+            rightArm.zRot = 0.3F;
+            rightForearm.zRot = 0.0F;
+            leftArm.xRot = 0.8F + r * 0.6F;
+            head.zRot = 1.1F + Mth.sin(ageInTicks * 1.7F) * 0.25F;
+            return;
+        }
         // хромота: левая нога шагает, правая волочится, колено выгнуто назад
         leftLeg.xRot = c * 0.8F * amt;
         rightLeg.xRot = -0.25F - c * 0.15F * amt;

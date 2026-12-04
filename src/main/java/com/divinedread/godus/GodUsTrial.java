@@ -74,6 +74,13 @@ public final class GodUsTrial {
         return t != null && t.getBoolean("active");
     }
 
+    /** Где гарантированная пирамида с выходом (для Компаса веры). */
+    @org.jetbrains.annotations.Nullable
+    public static BlockPos pyramid(ServerPlayer player) {
+        CompoundTag t = trial(player);
+        return t != null && t.getBoolean("active") && t.contains("pyramid") ? BlockPos.of(t.getLong("pyramid")) : null;
+    }
+
     public static boolean isCurrentHunter(ServerPlayer player, HollowGodEntity god) {
         CompoundTag t = trial(player);
         if (t == null || !t.getBoolean("active") || !t.getBoolean("hunted") || t.getBoolean("doomed")) {
@@ -113,17 +120,13 @@ public final class GodUsTrial {
         ReturnPoint.remember(player);
         PlayerData.persisted(player).put(KEY, t);
 
-        GodUsArena.build(godUs, cx, cz, random);
+        t.putLong("pyramid", GodUsArena.build(godUs, cx, cz, random).asLong());
 
         player.teleportTo(godUs, cx + 0.5, GROUND_Y + 1, cz + 0.5, player.getYRot(), 0.0F);
         player.fallDistance = 0.0F;
         HUNTERS.remove(player.getUUID());
         LAST_STEP.remove(player.getUUID());
 
-        title(player, Component.literal("God Us").withStyle(ChatFormatting.WHITE),
-                Component.translatable("title.divinedread.god_us.sub").withStyle(ChatFormatting.GRAY), 20, 70, 30);
-        player.sendSystemMessage(Component.translatable("message.divinedread.god_us.arrive")
-                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         ModNetwork.send(player, DreadPacket.HUNTED, 0);
         ModNetwork.send(player, DreadPacket.TIMER, t.getInt("ticks"));
         ModNetwork.send(player, DreadPacket.MUSIC, DreadPacket.MUSIC_GOD_US);
@@ -167,8 +170,6 @@ public final class GodUsTrial {
                 t.putBoolean("hunted", true);
                 ModNetwork.send(player, DreadPacket.HUNTED, 1);
                 ModNetwork.send(player, DreadPacket.MUSIC, 1);
-                title(player, Component.translatable("title.divinedread.hunt").withStyle(ChatFormatting.DARK_RED),
-                        Component.translatable("title.divinedread.hunt.sub").withStyle(ChatFormatting.RED), 5, 50, 20);
                 spawnHunter(player);
             }
         } else if (player.tickCount % 20 == 0) {
@@ -261,8 +262,6 @@ public final class GodUsTrial {
         ModNetwork.send(player, DreadPacket.HUNTED, 0);
         ModNetwork.send(player, DreadPacket.MUSIC, 0);
         player.playNotifySound(ModSounds.EXIT.get(), SoundSource.MASTER, 1.0F, 1.0F);
-        title(player, Component.translatable("title.divinedread.escaped").withStyle(ChatFormatting.WHITE),
-                Component.translatable("title.divinedread.escaped.sub").withStyle(ChatFormatting.GRAY), 10, 60, 30);
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 1));
         LoreProgress.unlock(player, Milestone.GOD_US_ESCAPED);
         HollowGodEvent.resetCountdown(player);
@@ -321,8 +320,6 @@ public final class GodUsTrial {
             // На сервере мир не удалить: Он забирает всё, что было при игроке, и его жизнь.
             end(player, t);
             player.getInventory().clearContent();
-            player.sendSystemMessage(Component.translatable("message.divinedread.god_us.taken")
-                    .withStyle(ChatFormatting.DARK_RED));
             player.kill();
         }
     }
@@ -410,9 +407,6 @@ public final class GodUsTrial {
     }
 
     private static void title(ServerPlayer player, Component title, Component subtitle, int in, int stay, int out) {
-        player.connection.send(new ClientboundSetTitlesAnimationPacket(in, stay, out));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
-        player.connection.send(new ClientboundSetTitleTextPacket(title));
     }
 
     private GodUsTrial() {}

@@ -101,10 +101,6 @@ public class StoneCrossBlock extends HorizontalDirectionalBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                  InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide) {
-            player.displayClientMessage(
-                    Component.translatable("message.divinedread.cross." + variant.key)
-                            .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC),
-                    true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

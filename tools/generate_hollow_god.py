@@ -724,11 +724,12 @@ def loot():
             item(m + 'iron_ingot', 10, 2, 6), item(m + 'redstone', 8, 4, 10), item(m + 'ender_pearl', 5, 1, 2),
             item(m + 'golden_carrot', 6, 2, 5), item(m + 'experience_bottle', 5, 3, 8), item(candle, 6, 1, 3),
             item(m + 'bone', 8, 2, 5), item(m + 'diamond', 2, 1, 2),
-            item('%s:thorn_crown' % MOD, 1), item('%s:sacred_book' % MOD, 2)]),
+            item('%s:thorn_crown' % MOD, 1), item('%s:sacred_book' % MOD, 2), item('%s:faith_compass' % MOD, 1)]),
         'tower': chest(3, 6, [
             item(m + 'lapis_lazuli', 10, 3, 9), item(m + 'amethyst_shard', 8, 2, 6), item(m + 'book', 8, 1, 3),
             item(m + 'book', 4, extra=ench), item(candle, 6, 1, 2), item('%s:glyph_stone' % MOD, 6, 1, 4),
-            item(m + 'gold_nugget', 8, 3, 10), item(m + 'ender_eye', 2)]),
+            item(m + 'gold_nugget', 8, 3, 10), item(m + 'ender_eye', 2), item('%s:censor_blade' % MOD, 2),
+            item('%s:pyramid_shard' % MOD, 4, 1, 2)]),
         'well': chest(4, 7, [
             item(m + 'gold_nugget', 14, 4, 16), item(m + 'emerald', 8, 1, 3), item(m + 'prismarine_shard', 6, 2, 5),
             item(m + 'nautilus_shell', 2), item(m + 'heart_of_the_sea', 1), item(m + 'gold_ingot', 6, 1, 3),
@@ -744,10 +745,12 @@ def loot():
         'throne': chest(4, 6, [
             item(m + 'gold_ingot', 12, 3, 8), item(m + 'diamond', 6, 1, 3), item(m + 'golden_apple', 5, 1, 2),
             item(m + 'enchanted_golden_apple', 1), item(m + 'totem_of_undying', 1), item(m + 'emerald', 6, 2, 5),
-            item('%s:thorn_crown' % MOD, 2), item(m + 'golden_helmet', 3, extra=ench)]),
+            item('%s:thorn_crown' % MOD, 2), item(m + 'golden_helmet', 3, extra=ench),
+            item('%s:censor_blade' % MOD, 3, extra=ench)]),
         'pyramid': chest(2, 4, [
             item(m + 'gold_ingot', 10, 1, 4), item(m + 'bone', 10, 2, 5), item(m + 'ender_pearl', 6, 1, 2),
-            item(m + 'gilded_blackstone', 4, 1, 3), item(m + 'diamond', 2)]),
+            item(m + 'gilded_blackstone', 4, 1, 3), item(m + 'diamond', 2),
+            item('%s:pyramid_shard' % MOD, 12, 1, 3), item('%s:faith_compass' % MOD, 2)]),
     }
     for name, table in tables.items():
         write_json(os.path.join(d, name + '.json'), table)

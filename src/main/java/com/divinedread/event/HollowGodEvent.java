@@ -209,6 +209,9 @@ public final class HollowGodEvent {
                 || com.divinedread.godus.ChoirTrial.isActive(player)) {
             return;
         }
+        if (!WorldEvents.mysticDay(player)) {
+            return;
+        }
         CompoundTag data = PlayerData.persisted(player);
         int left = data.getInt(COUNTDOWN);
         if (left <= 0) {

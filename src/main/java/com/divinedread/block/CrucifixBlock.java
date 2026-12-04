@@ -192,10 +192,6 @@ public class CrucifixBlock extends HorizontalDirectionalBlock {
                                  InteractionHand hand, BlockHitResult hit) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             LoreProgress.unlock(serverPlayer, Milestone.CRUCIFIX);
-            player.displayClientMessage(
-                    Component.translatable("message.divinedread.crucifix." + level.random.nextInt(4))
-                            .withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC),
-                    true);
             level.playSound(null, pos, SoundEvents.WARDEN_HEARTBEAT, SoundSource.BLOCKS, 1.0F, 0.6F);
             player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0, false, false));
         }

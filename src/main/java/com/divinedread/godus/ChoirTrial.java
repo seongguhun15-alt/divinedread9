@@ -86,6 +86,20 @@ public final class ChoirTrial {
         NOISE.merge(player.getUUID(), amount, (a, b) -> Math.min(100.0F, a + b));
     }
 
+    /** Камертон: Filler идёт на звон, а не на игрока. */
+    public static boolean decoy(ServerPlayer player, Vec3 pos) {
+        if (!isActive(player)) {
+            return false;
+        }
+        UUID fillerId = FILLERS.get(player.getUUID());
+        Entity e = fillerId == null ? null : player.serverLevel().getEntity(fillerId);
+        if (e instanceof FillerEntity filler && !filler.isChasing()) {
+            filler.hear(player, pos);
+            return true;
+        }
+        return false;
+    }
+
     // ------------------------------------------------------------------ начало
 
     public static void begin(ServerPlayer player) {
@@ -117,10 +131,6 @@ public final class ChoirTrial {
         LAST_POS.remove(player.getUUID());
         spawnFiller(player, choir, t);
 
-        title(player, Component.translatable("title.divinedread.choir").withStyle(ChatFormatting.GRAY),
-                Component.translatable("title.divinedread.choir.sub").withStyle(ChatFormatting.DARK_GRAY));
-        player.sendSystemMessage(Component.translatable("message.divinedread.choir.arrive")
-                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         ModNetwork.send(player, DreadPacket.NOISE, 0);
     }
 
@@ -172,6 +182,12 @@ public final class ChoirTrial {
         float base = 0.0F;
         if (!hidden && moved > 0.02) {
             base = player.isSprinting() ? 80.0F : player.isShiftKeyDown() ? 6.0F : 32.0F;
+            if (player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).is(com.divinedread.registry.ModItems.SILENT_BOOTS.get())) {
+                base *= player.isSprinting() ? 0.7F : 0.45F;
+            }
+        }
+        if (player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(com.divinedread.registry.ModItems.GAS_MASK.get())) {
+            base *= 0.8F; // дыхание в маске почти не слышно
         }
         float noise = NOISE.getOrDefault(id, 0.0F);
         noise = Mth.clamp(noise + (base - noise) * 0.07F, 0.0F, 100.0F);
@@ -223,8 +239,6 @@ public final class ChoirTrial {
         BlockPos far = BlockPos.of(t.getLong("filler"));
         filler.getNavigation().stop();
         filler.teleportTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5);
-        player.sendSystemMessage(Component.translatable("message.divinedread.choir.caught")
-                .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
     }
 
     public static void tryExit(ServerPlayer player) {
@@ -234,8 +248,6 @@ public final class ChoirTrial {
         }
         end(player, t);
         player.playNotifySound(ModSounds.EXIT.get(), SoundSource.MASTER, 1.0F, 0.8F);
-        title(player, Component.translatable("title.divinedread.choir.escaped").withStyle(ChatFormatting.WHITE),
-                Component.translatable("title.divinedread.choir.escaped.sub").withStyle(ChatFormatting.GRAY));
         WorldEvents.resetChoirCountdown(player);
     }
 
@@ -293,9 +305,6 @@ public final class ChoirTrial {
     }
 
     private static void title(ServerPlayer player, Component title, Component subtitle) {
-        player.connection.send(new ClientboundSetTitlesAnimationPacket(20, 60, 30));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
-        player.connection.send(new ClientboundSetTitleTextPacket(title));
     }
 
     private ChoirTrial() {}

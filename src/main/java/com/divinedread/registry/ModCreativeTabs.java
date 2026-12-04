@@ -38,6 +38,18 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.HOTEL_WALLPAPER.get());
                         output.accept(ModItems.HOTEL_WALLPAPER_TORN.get());
                         output.accept(ModItems.HOTEL_CARPET.get());
+                        output.accept(ModItems.CENSOR_BLADE.get());
+                        output.accept(ModItems.PYRAMID_SHARD.get());
+                        output.accept(ModItems.FAITH_COMPASS.get());
+                        output.accept(ModItems.GAS_MASK.get());
+                        output.accept(ModItems.SILENT_BOOTS.get());
+                        output.accept(ModItems.TUNING_FORK.get());
+                        output.accept(ModItems.BUNKER_RATION.get());
+                        output.accept(ModItems.HOTEL_KEY.get());
+                        output.accept(ModItems.BARISTA_COFFEE.get());
+                        output.accept(ModItems.GRAVE_SHOVEL.get());
+                        output.accept(ModItems.HOLY_WATER.get());
+                        output.accept(ModItems.ANGELS_TEAR.get());
                     })
                     .build());
 

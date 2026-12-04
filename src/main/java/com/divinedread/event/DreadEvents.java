@@ -70,8 +70,6 @@ public final class DreadEvents {
         HotelTrial.onLogin(player);
         if (!PlayerData.persisted(player).getBoolean(WARNED)) {
             PlayerData.persisted(player).putBoolean(WARNED, true);
-            player.sendSystemMessage(Component.translatable("message.divinedread.warning")
-                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
         }
     }
 
@@ -145,10 +143,6 @@ public final class DreadEvents {
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player) {
-            if (lockedWorld(player) && !event.getState().is(ModBlocks.SERVICE_BELL.get())) {
-                event.setCanceled(true);
-                return;
-            }
             ChoirTrial.addNoise(player, 25.0F);
         }
     }
@@ -156,10 +150,6 @@ public final class DreadEvents {
     @SubscribeEvent
     public static void onPlace(BlockEvent.EntityPlaceEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            if (lockedWorld(player)) {
-                event.setCanceled(true);
-                return;
-            }
             ChoirTrial.addNoise(player, 18.0F);
         }
     }
@@ -208,8 +198,6 @@ public final class DreadEvents {
             chest.setChanged();
             GodUsTrial.stealTime(player, 15 * 20);
             player.playNotifySound(ModSounds.WHISPER.get(), SoundSource.HOSTILE, 1.0F, 0.6F);
-            player.sendSystemMessage(Component.translatable("message.divinedread.god_us.strange_chest")
-                    .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
         }
     }
 

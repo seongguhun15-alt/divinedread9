@@ -329,24 +329,28 @@ def loot():
     write_json(os.path.join(d, 'graves', 'small.json'), chest(2, 4, [
         item(m + 'bone', 12, 1, 4), item(m + 'rotten_flesh', 8, 1, 3), item(m + 'gold_nugget', 8, 2, 7),
         item(m + 'iron_nugget', 6, 2, 6), item(m + 'candle', 4), item(m + 'paper', 4, 1, 3),
-        item('%s:relic_candle' % MOD, 2)]))
+        item('%s:relic_candle' % MOD, 2), item('%s:holy_water' % MOD, 3)]))
     write_json(os.path.join(d, 'graves', 'large.json'), chest(3, 6, [
         item(m + 'bone', 10, 2, 5), item(m + 'gold_ingot', 6, 1, 3), item(m + 'iron_ingot', 6, 1, 3),
         item(m + 'emerald', 4, 1, 2), item(m + 'iron_sword', 3, extra=worn), item(m + 'golden_apple', 2),
-        item(m + 'book', 3, extra=ench), item('%s:relic_candle' % MOD, 4, 1, 2), item(m + 'skeleton_skull', 1)]))
+        item(m + 'book', 3, extra=ench), item('%s:relic_candle' % MOD, 4, 1, 2), item(m + 'skeleton_skull', 1),
+        item('%s:holy_water' % MOD, 4, 1, 2), item('%s:grave_shovel' % MOD, 2, extra=worn)]))
     write_json(os.path.join(d, 'graves', 'giant.json'), chest(4, 7, [
         item(m + 'bone', 8, 2, 6), item(m + 'gold_ingot', 8, 2, 5), item(m + 'diamond', 3, 1, 2),
         item(m + 'emerald', 6, 1, 4), item(m + 'golden_apple', 3), item(m + 'iron_chestplate', 2, extra=worn),
-        item(m + 'book', 4, extra=ench), item('%s:sacred_book' % MOD, 2), item('%s:relic_candle' % MOD, 4, 1, 3)]))
+        item(m + 'book', 4, extra=ench), item('%s:sacred_book' % MOD, 2), item('%s:relic_candle' % MOD, 4, 1, 3),
+        item('%s:angels_tear' % MOD, 2), item('%s:grave_shovel' % MOD, 2), item('%s:holy_water' % MOD, 4, 1, 3)]))
     write_json(os.path.join(d, 'graves', 'crypt.json'), chest(5, 8, [
         item(m + 'gold_block', 3), item(m + 'diamond', 6, 1, 3), item(m + 'enchanted_golden_apple', 1),
         item(m + 'totem_of_undying', 1), item(m + 'golden_sword', 3, extra=ench), item(m + 'emerald', 6, 2, 6),
-        item('%s:thorn_crown' % MOD, 2), item('%s:crucifix' % MOD, 2), item(m + 'experience_bottle', 5, 3, 8)]))
+        item('%s:thorn_crown' % MOD, 2), item('%s:crucifix' % MOD, 2), item(m + 'experience_bottle', 5, 3, 8),
+        item('%s:angels_tear' % MOD, 4, 1, 2), item('%s:holy_water' % MOD, 4, 2, 4)]))
     write_json(os.path.join(d, 'choir', 'bunker.json'), chest(3, 6, [
         item(m + 'bread', 10, 1, 4), item(m + 'baked_potato', 8, 1, 3), item(m + 'apple', 6, 1, 3),
         item(m + 'torch', 8, 2, 8), item(m + 'string', 6, 1, 4), item(m + 'paper', 6, 1, 5),
         item(m + 'iron_ingot', 4, 1, 3), item(m + 'compass', 2), item(m + 'clock', 2), item(m + 'candle', 5, 1, 3),
-        item(m + 'music_disc_11', 1)]))
+        item(m + 'music_disc_11', 1), item('%s:bunker_ration' % MOD, 12, 1, 3), item('%s:tuning_fork' % MOD, 3),
+        item('%s:gas_mask' % MOD, 2), item('%s:silent_boots' % MOD, 2)]))
 
     b = os.path.join(DATA, 'loot_tables', 'blocks')
     write_json(os.path.join(b, 'grave_soil.json'), {
@@ -617,6 +621,12 @@ def creatures():
     fill_box(im, 16, 36, 4, 9, 4, b_leg)
     fill_box(im, 0, 49, 4, 9, 4, b_shin)
     fill_box(im, 16, 49, 4, 9, 4, b_shin)
+
+    def b_bell(face, x, y, w, h):  # звонок ресепшена в руке
+        return shade((212, 176, 72), rng.randint(-10, 10)) if face != 'down' else (60, 50, 30)
+
+    fill_box(im, 32, 6, 3, 2, 3, b_bell)
+    fill_box(im, 44, 6, 1, 1, 1, lambda *a: (240, 220, 150))
     save(im, 'entity', 'barista.png')
 
 

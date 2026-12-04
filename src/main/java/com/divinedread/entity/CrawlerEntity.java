@@ -59,4 +59,10 @@ public class CrawlerEntity extends Monster {
     protected SoundEvent getDeathSound() {
         return SoundEvents.PHANTOM_DEATH;
     }
+
+    /** Монстров мода нельзя ранить: от них можно только бежать и прятаться. */
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, amount);
+    }
 }

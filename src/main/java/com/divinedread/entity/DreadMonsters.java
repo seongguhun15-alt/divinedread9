@@ -9,5 +9,11 @@ public final class DreadMonsters {
         return entity instanceof AngelEntity || entity instanceof CrawlerEntity;
     }
 
+    /** Все существа мода (их нельзя ранить, но можно задержать святой водой или обмануть камертоном). */
+    public static boolean isCreature(@Nullable Entity entity) {
+        return entity instanceof AngelEntity || entity instanceof CrawlerEntity || entity instanceof BaristaEntity
+                || entity instanceof FillerEntity || entity instanceof WatcherEntity;
+    }
+
     private DreadMonsters() {}
 }

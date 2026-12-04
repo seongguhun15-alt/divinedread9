@@ -137,6 +137,11 @@
           "type": "minecraft:item",
           "name": "divinedread:sacred_book",
           "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "divinedread:faith_compass",
+          "weight": 1
         }
       ]
     }

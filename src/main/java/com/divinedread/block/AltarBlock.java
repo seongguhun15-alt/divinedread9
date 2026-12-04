@@ -67,8 +67,6 @@ public class AltarBlock extends Block {
                 if (player instanceof ServerPlayer serverPlayer) {
                     LoreProgress.unlock(serverPlayer, Milestone.ALTAR_LIT);
                 }
-                player.displayClientMessage(Component.translatable("message.divinedread.altar.lit")
-                        .withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC), true);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -80,8 +78,6 @@ public class AltarBlock extends Block {
                     level.playSound(null, pos, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 0.7F);
                     Block.popResource(level, pos.above(), new ItemStack(ModItems.RELIC_CANDLE.get()));
                 } else {
-                    player.displayClientMessage(Component.translatable("message.divinedread.altar.waits")
-                            .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC), true);
                 }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);

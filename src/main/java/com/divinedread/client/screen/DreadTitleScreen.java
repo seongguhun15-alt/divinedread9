@@ -83,6 +83,8 @@ public class DreadTitleScreen extends Screen {
         g.drawCenteredString(this.font, Component.translatable("menu.divinedread.subtitle"),
                 this.width / 2, this.height / 2 - 40, 0xFF7A2020);
         super.render(g, mouseX, mouseY, partialTick);
+        g.drawCenteredString(this.font, Component.translatable("menu.divinedread.warning"),
+                this.width / 2, this.height - 12, 0xFF5A1010);
     }
 
     @Override
