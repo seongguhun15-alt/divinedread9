@@ -216,5 +216,6 @@
   "title.divinedread.hotel.escaped.sub": "Your room is kept for you",
   "message.divinedread.hotel.arrive": "Someone is limping through the halls, ringing little bells. Collect five, place them on the pedestals by the lobby door. Do not step on them.",
   "message.divinedread.hotel.bells": "Bells on pedestals: %s of %s",
-  "command.divinedread.hotel": "%s checked into the Forever Hotel"
+  "command.divinedread.hotel": "%s checked into the Forever Hotel",
+  "menu.divinedread.subtitle": "He is already watching."
 }

@@ -216,5 +216,6 @@
   "title.divinedread.hotel.escaped.sub": "Номер остался за вами",
   "message.divinedread.hotel.arrive": "Кто-то хромает по коридорам и звонит в звоночки. Собери пять, положи их на пьедесталы у двери лобби. Не наступай на них.",
   "message.divinedread.hotel.bells": "Звоночков на пьедесталах: %s из %s",
-  "command.divinedread.hotel": "%s заселён в Forever Hotel"
+  "command.divinedread.hotel": "%s заселён в Forever Hotel",
+  "menu.divinedread.subtitle": "Он уже смотрит."
 }

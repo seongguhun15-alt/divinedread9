@@ -42,7 +42,12 @@ jobs:
           (gradle runServer --no-daemon < console.fifo > server.log 2>&1; echo "SERVER EXIT $?" >> server.log) &
           exec 3>console.fifo
           for i in $(seq 1 180); do
-            if grep -q "Done (" server.log; then sleep 10; echo "divinedread hotel @a" >&3; echo stop >&3; break; fi
+            if grep -q "Done (" server.log; then
+              echo "execute in divinedread:god_us run forceload add -96 -96 96 96" >&3
+              echo "execute in divinedread:choir run forceload add 0 0" >&3
+              echo "execute in divinedread:forever_hotel run forceload add 0 0" >&3
+              sleep 40; echo stop >&3; break
+            fi
             if grep -qE "SERVER EXIT|Crash report|Encountered an unexpected exception|Failed to start" server.log; then break; fi
             sleep 5
           done

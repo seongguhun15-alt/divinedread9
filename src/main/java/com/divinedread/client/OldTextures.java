@@ -26,7 +26,8 @@ public final class OldTextures {
 
     @SubscribeEvent
     public static void onScreenInit(ScreenEvent.Init.Post event) {
-        if (checked || !(event.getScreen() instanceof TitleScreen)) {
+        if (checked || !(event.getScreen() instanceof TitleScreen
+                || event.getScreen() instanceof com.divinedread.client.screen.DreadTitleScreen)) {
             return;
         }
         checked = true;

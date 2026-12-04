@@ -1,0 +1,8 @@
+{
+  "feature": "divinedread:god_us_random",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}
