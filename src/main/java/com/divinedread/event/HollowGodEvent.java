@@ -56,6 +56,7 @@ public final class HollowGodEvent {
     /** Начать явление прямо сейчас (с 10-секундной пасмурной прелюдией). */
     public static boolean start(ServerPlayer player) {
         if (ACTIVE.containsKey(player.getUUID()) || GodUsTrial.isActive(player)
+                || com.divinedread.godus.ChoirTrial.isActive(player) || WorldEvents.isDancing(player)
                 || player.level().dimension() != Level.OVERWORLD) {
             return false;
         }

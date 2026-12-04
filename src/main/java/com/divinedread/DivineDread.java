@@ -5,6 +5,7 @@ import com.divinedread.network.ModNetwork;
 import com.divinedread.registry.ModBlocks;
 import com.divinedread.registry.ModCreativeTabs;
 import com.divinedread.registry.ModEntities;
+import com.divinedread.registry.ModFeatures;
 import com.divinedread.registry.ModItems;
 import com.divinedread.registry.ModParticles;
 import com.divinedread.registry.ModSounds;
@@ -30,6 +31,7 @@ public class DivineDread {
         ModEntities.ENTITIES.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         ModParticles.PARTICLES.register(modBus);
+        ModFeatures.FEATURES.register(modBus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, DreadConfig.SPEC);
         ModNetwork.register();
     }

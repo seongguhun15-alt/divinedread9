@@ -29,6 +29,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.FOOTPRINT.get());
                         output.accept(ModItems.BLOOD_SPLATTER.get());
                         output.accept(ModItems.GOD_US_EXIT.get());
+                        output.accept(ModItems.GRAVE_SOIL.get());
+                        output.accept(ModItems.WARDROBE.get());
+                        output.accept(ModItems.CHOIR_EXIT.get());
                     })
                     .build());
 

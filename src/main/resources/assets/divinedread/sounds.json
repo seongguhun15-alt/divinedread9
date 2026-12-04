@@ -55,5 +55,54 @@
       }
     ],
     "subtitle": "subtitles.divinedread.god_us.exit"
+  },
+  "god_us.music": {
+    "sounds": [
+      {
+        "name": "divinedread:god_us/music",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.divinedread.god_us.music"
+  },
+  "choir.chant": {
+    "sounds": [
+      {
+        "name": "divinedread:choir/chant"
+      }
+    ],
+    "subtitle": "subtitles.divinedread.choir.chant"
+  },
+  "choir.hum": {
+    "sounds": [
+      {
+        "name": "divinedread:choir/hum"
+      }
+    ],
+    "subtitle": "subtitles.divinedread.choir.hum"
+  },
+  "filler.step": {
+    "sounds": [
+      {
+        "name": "divinedread:filler/step"
+      }
+    ],
+    "subtitle": "subtitles.divinedread.filler.step"
+  },
+  "filler.notice": {
+    "sounds": [
+      {
+        "name": "divinedread:filler/notice"
+      }
+    ],
+    "subtitle": "subtitles.divinedread.filler.notice"
+  },
+  "filler.scream": {
+    "sounds": [
+      {
+        "name": "divinedread:filler/scream"
+      }
+    ],
+    "subtitle": "subtitles.divinedread.filler.scream"
   }
 }

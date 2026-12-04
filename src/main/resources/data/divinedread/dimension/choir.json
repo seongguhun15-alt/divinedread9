@@ -1,0 +1,21 @@
+{
+  "type": "divinedread:choir",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "divinedread:choir",
+      "lakes": false,
+      "features": false,
+      "layers": [
+        {
+          "block": "minecraft:bedrock",
+          "height": 1
+        },
+        {
+          "block": "minecraft:deepslate",
+          "height": 100
+        }
+      ]
+    }
+  }
+}

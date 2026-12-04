@@ -11,7 +11,17 @@ public final class ClientPacketHandler {
     public static void handle(int kind, int value) {
         switch (kind) {
             case DreadPacket.ATMOSPHERE -> ClientDread.setAtmosphere(value != 0);
-            case DreadPacket.MUSIC -> ClientDread.playMusic(value != 0);
+            case DreadPacket.MUSIC -> ClientDread.playMusic(value);
+            case DreadPacket.NOISE -> ClientDread.noise = value;
+            case DreadPacket.HIDDEN -> ClientDread.hidden = value != 0;
+            case DreadPacket.FILLER_SCARE -> {
+                ClientDread.fillerScare = ClientDread.FILLER_SCARE_LENGTH;
+                ClientDread.fadeTicks = 0;
+            }
+            case DreadPacket.FADE -> {
+                ClientDread.fadeTicks = Math.max(1, value);
+                ClientDread.fadeLength = Math.max(1, value);
+            }
             case DreadPacket.TIMER -> ClientDread.timerTicks = value;
             case DreadPacket.HUNTED -> ClientDread.hunted = value != 0;
             case DreadPacket.SCARE_3D -> CameraScare.start(value);

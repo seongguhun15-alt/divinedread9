@@ -48,6 +48,8 @@ public final class GodUsTrial {
     public static final ResourceKey<Level> GOD_US = ResourceKey.create(Registries.DIMENSION, DivineDread.id("god_us"));
     /** Y верхнего слоя травы. Игрок стоит на GROUND_Y + 1. */
     public static final int GROUND_Y = 44;
+    /** Таймер = длина музыки God Us (Attribute Mutilation, 2:52.9). */
+    public static final int TRIAL_TICKS = 173 * 20;
 
     private static final String KEY = "divinedread_trial";
     /** 3D-скример длится столько тиков, потом показывается финальный экран. */
@@ -102,7 +104,7 @@ public final class GodUsTrial {
 
         CompoundTag t = new CompoundTag();
         t.putBoolean("active", true);
-        t.putInt("ticks", DreadConfig.TRIAL_SECONDS.get() * 20);
+        t.putInt("ticks", TRIAL_TICKS);
         t.putBoolean("hunted", false);
         t.putBoolean("doomed", false);
         t.putInt("cx", cx);
@@ -128,6 +130,7 @@ public final class GodUsTrial {
                 .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         ModNetwork.send(player, DreadPacket.HUNTED, 0);
         ModNetwork.send(player, DreadPacket.TIMER, t.getInt("ticks"));
+        ModNetwork.send(player, DreadPacket.MUSIC, DreadPacket.MUSIC_GOD_US);
     }
 
     // ------------------------------------------------------------------ тик
@@ -161,13 +164,6 @@ public final class GodUsTrial {
         if (!t.getBoolean("hunted")) {
             int ticks = t.getInt("ticks") - 1;
             t.putInt("ticks", ticks);
-            if (ticks == 30 * 20) {
-                player.sendSystemMessage(Component.translatable("message.divinedread.god_us.wakes")
-                        .withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
-            }
-            if (ticks <= 10 * 20 && ticks > 0 && ticks % 20 == 0) {
-                player.playNotifySound(ModSounds.CLOCK.get(), SoundSource.MASTER, 0.8F, 1.0F);
-            }
             if (ticks % 20 == 0) {
                 ModNetwork.send(player, DreadPacket.TIMER, Math.max(0, ticks));
             }

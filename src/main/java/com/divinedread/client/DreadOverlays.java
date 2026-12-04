@@ -47,6 +47,52 @@ public final class DreadOverlays {
         g.drawCenteredString(font, Component.translatable("hud.divinedread.find_exit"), width / 2, 28, 0xFF9A9A9A);
     }
 
+    public static final ResourceLocation FILLER_FACE = DivineDread.id("textures/gui/filler_face.png");
+
+    /** Шкала громкости в измерении Хора и пометка «спрятан». */
+    public static void renderNoise(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
+        Minecraft mc = Minecraft.getInstance();
+        int noise = ClientDread.noise();
+        if (noise < 0 || mc.options.hideGui) {
+            return;
+        }
+        int w = 122;
+        int x = width / 2 - w / 2;
+        int y = height - 58;
+        g.fill(x - 1, y - 1, x + w + 1, y + 6, 0xAA000000);
+        int fill = (int) (w * noise / 100.0F);
+        int color = noise < 35 ? 0xFF4FA34F : noise < 65 ? 0xFFD8B23A : 0xFFD03A2A;
+        g.fill(x, y, x + fill, y + 5, color);
+        int mark = x + (int) (w * 0.3F); // примерно здесь Filler начинает слышать вблизи
+        g.fill(mark, y - 2, mark + 1, y + 7, 0x88FFFFFF);
+        g.drawCenteredString(mc.font, Component.translatable("hud.divinedread.noise"), width / 2, y - 11, 0xFF9A9A9A);
+        if (ClientDread.hidden()) {
+            g.drawCenteredString(mc.font, Component.translatable("hud.divinedread.hidden"), width / 2, y - 22, 0xFF6FB06F);
+        }
+    }
+
+    /** Скример Filler: чёрная фигура в упор. */
+    public static void renderFillerScare(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
+        int ticks = ClientDread.fillerScare();
+        if (ticks <= 0) {
+            return;
+        }
+        float age = ClientDread.FILLER_SCARE_LENGTH - ticks + partialTick;
+        g.fill(0, 0, width, height, 0xFF0A0A0C);
+        int size = (int) (height * (1.0F + age * 0.04F));
+        int x = (width - size) / 2 + SHAKE.nextInt(13) - 6;
+        int y = (height - size) / 2 + SHAKE.nextInt(13) - 6;
+        g.blit(FILLER_FACE, x, y, size, size, 0.0F, 0.0F, 128, 128, 128, 128);
+    }
+
+    /** Затемнение экрана при переходе в другой мир. */
+    public static void renderFade(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
+        float a = ClientDread.fade(partialTick);
+        if (a > 0.0F) {
+            g.fill(0, 0, width, height, ((int) (a * 255) << 24));
+        }
+    }
+
     /** Скример: лицо во весь экран, тряска, красные вспышки. */
     public static void renderScare(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
         CameraScare.renderOverlay(g, width, height, partialTick);

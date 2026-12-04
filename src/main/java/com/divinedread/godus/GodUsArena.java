@@ -65,47 +65,37 @@ public final class GodUsArena {
         return DivineDread.id("chests/god_us/" + name);
     }
 
+    /**
+     * Арена испытания: точка прибытия и одна гарантированная пирамида подальше.
+     * Остальные постройки (и другие пирамиды) появляются сами при генерации мира God Us, случайно и редко.
+     */
     public static void build(ServerLevel level, int cx, int cz, RandomSource random) {
         long start = System.nanoTime();
-        List<Site> sites = new ArrayList<>();
-        sites.add(new Site(cx, cz, 7));
-
         double angle = random.nextDouble() * Math.PI * 2.0;
-        int distance = 92 + random.nextInt(22);
+        int distance = 115 + random.nextInt(50);
         Site pyramid = new Site(cx + (int) Math.round(Math.cos(angle) * distance),
                 cz + (int) Math.round(Math.sin(angle) * distance), 16);
-        sites.add(pyramid);
         pyramid(builder(level, random, pyramid, cx, cz));
-
-        Site house = place(random, sites, cx, cz, 8, 30, 70);
-        house(builder(level, random, house, cx, cz), hint(house, pyramid));
-
-        Site tower = place(random, sites, cx, cz, 8, 30, 95);
-        tower(builder(level, random, tower, cx, cz), hint(tower, pyramid));
-
-        Site well = place(random, sites, cx, cz, 6, 24, 95);
-        well(builder(level, random, well, cx, cz), hint(well, pyramid));
-
-        Site graveyard = place(random, sites, cx, cz, 11, 30, 100);
-        graveyard(builder(level, random, graveyard, cx, cz), hint(graveyard, pyramid));
-
-        Site circle = place(random, sites, cx, cz, 10, 30, 100);
-        circle(builder(level, random, circle, cx, cz), hint(circle, pyramid));
-
-        Site gallows = place(random, sites, cx, cz, 9, 30, 100);
-        gallows(builder(level, random, gallows, cx, cz), hint(gallows, pyramid));
-
-        Site throne = place(random, sites, cx, cz, 10, 30, 100);
-        throne(builder(level, random, throne, cx, cz), hint(throne, pyramid));
-
-        for (int i = 0; i < 28; i++) {
-            Site deco = place(random, sites, cx, cz, 3, 10, 118);
-            decoration(new Builder(level, random, deco.x(), GodUsTrial.GROUND_Y, deco.z(),
-                    Rotation.getRandom(random)), random.nextInt(9));
-        }
-
         arrival(new Builder(level, random, cx, GodUsTrial.GROUND_Y, cz, Rotation.NONE));
         DivineDread.LOGGER.info("God Us arena built at {} {} in {} ms", cx, cz, (System.nanoTime() - start) / 1_000_000);
+    }
+
+    /** Постройки, которые появляются при генерации мира God Us. */
+    public enum Kind { HOUSE, TOWER, PYRAMID, WELL, GRAVEYARD, CIRCLE, GALLOWS, THRONE, DECORATION }
+
+    /** Построить одну постройку при генерации мира (вызывает GodUsStructureFeature). */
+    public static void generate(Kind kind, Builder b) {
+        switch (kind) {
+            case HOUSE -> house(b);
+            case TOWER -> tower(b);
+            case PYRAMID -> pyramid(b);
+            case WELL -> well(b);
+            case GRAVEYARD -> graveyard(b);
+            case CIRCLE -> circle(b);
+            case GALLOWS -> gallows(b);
+            case THRONE -> throne(b);
+            case DECORATION -> decoration(b, b.random.nextInt(9));
+        }
     }
 
     private static Site place(RandomSource random, List<Site> sites, int cx, int cz, int radius, int min, int max) {
@@ -143,10 +133,6 @@ public final class GodUsArena {
         return new Builder(level, random, site.x(), GodUsTrial.GROUND_Y, site.z(), rotation);
     }
 
-    private static Component hint(Site from, Site pyramid) {
-        return LoreBooks.direction(pyramid.x() - from.x(), pyramid.z() - from.z());
-    }
-
     private static Component t(String key, Object... args) {
         return Component.translatable("sign.divinedread." + key, args);
     }
@@ -159,10 +145,6 @@ public final class GodUsArena {
         return block.defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
     }
 
-    private static void hintSign(Builder b, int x, int z, Component direction) {
-        b.standingSign(x, 1, z, Direction.NORTH, t("hint.0"), t("hint.1"), direction, Component.empty());
-    }
-
     // ================================================================== 0. Точка прибытия
 
     private static void arrival(Builder b) {
@@ -172,13 +154,12 @@ public final class GodUsArena {
         b.candle(2, 1, 0);
         b.candle(0, 1, -2);
         b.blood(1, 1, 1);
-        b.standingSign(0, 1, 2, Direction.NORTH, t("arrival.0"), t("arrival.1"), t("arrival.2"), t("arrival.3"));
         b.finish();
     }
 
     // ================================================================== 1. Дом Инновации
 
-    private static void house(Builder b, Component hint) {
+    static void house(Builder b) {
         b.clearSite(-6, -6, 6, 6, 12);
 
         // Подвал: оболочка x -4..4, y -5..-1, z -3..3
@@ -260,7 +241,7 @@ public final class GodUsArena {
         }
 
         // Подвал
-        b.chest(-3, -4, 0, Direction.EAST, LOOT_BASEMENT, false, LoreBooks.note("basement", 2, hint));
+        b.chest(-3, -4, 0, Direction.EAST, LOOT_BASEMENT, false, LoreBooks.note("basement", 2));
         b.candle(-3, -4, -2);
         b.candle(-3, -4, 2);
         b.set(0, -4, -2, ModBlocks.BLOODY_STONE_CROSS.get().defaultBlockState()
@@ -273,60 +254,130 @@ public final class GodUsArena {
         b.standingLantern(2, -4, -2, true);
         b.blood(1, -4, 0);
         b.blood(-1, -4, 1);
-        b.wallSign(-1, -3, -2, Direction.SOUTH, t("basement.0"), t("basement.1"), t("basement.2"), t("basement.3"));
 
         // Снаружи
-        b.wallSign(1, 2, -4, Direction.NORTH, Component.empty(), t("house.0"), t("house.1"), Component.empty());
-        hintSign(b, -3, -5, hint);
         b.finish();
     }
 
-    // ================================================================== 2. Башня Символов
+    // ================================================================== 2. Башня (по референсу)
 
-    private static void tower(Builder b, Component hint) {
-        b.clearSite(-6, -6, 6, 6, 22);
-        b.fill(-4, 0, -4, 4, 0, 4, Blocks.POLISHED_DEEPSLATE);
+    /** Разрушенная башня из каменного кирпича: осыпь у подножия, дыры, деревянная надстройка, зубцы. */
+    static void tower(Builder b) {
+        RandomSource r = b.random;
+        b.clearSite(-8, -8, 8, 8, 28);
 
-        for (int y = 1; y <= 17; y++) {
-            for (int x = -4; x <= 4; x++) {
-                for (int z = -4; z <= 4; z++) {
-                    boolean edge = x == -4 || x == 4 || z == -4 || z == 4;
-                    if (!edge) {
+        // Осыпь камней у подножия
+        for (int x = -7; x <= 7; x++) {
+            for (int z = -7; z <= 7; z++) {
+                int dist = Math.max(Math.abs(x), Math.abs(z));
+                if (dist <= 3) {
+                    continue;
+                }
+                int h = (int) Math.round((7.5 - dist) * 0.6 + r.nextGaussian() * 0.6);
+                for (int y = 1; y <= h; y++) {
+                    b.set(x, y, z, b.pick(Blocks.COBBLESTONE, Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE,
+                            Blocks.ANDESITE, Blocks.STONE));
+                }
+            }
+        }
+
+        // Стены 7x7, 22 блока: каменный кирпич с мхом и трещинами, дыры, выступающие камни
+        b.fill(-3, 0, -3, 3, 0, 3, Blocks.COBBLESTONE);
+        for (int y = 1; y <= 21; y++) {
+            for (int x = -3; x <= 3; x++) {
+                for (int z = -3; z <= 3; z++) {
+                    boolean edgeX = x == -3 || x == 3;
+                    boolean edgeZ = z == -3 || z == 3;
+                    if (!edgeX && !edgeZ) {
                         b.set(x, y, z, Blocks.AIR);
-                    } else if ((x == -4 || x == 4) && (z == -4 || z == 4)) {
-                        b.set(x, y, z, Blocks.POLISHED_BLACKSTONE_BRICKS);
-                    } else if (y > 1 && b.random.nextInt(10) < 3) {
+                        continue;
+                    }
+                    if (y > 4 && !(edgeX && edgeZ) && r.nextInt(22) == 0) {
+                        b.set(x, y, z, Blocks.AIR); // дыра
+                    } else if (y > 2 && r.nextInt(16) == 0) {
                         b.glyph(x, y, z);
                     } else {
-                        b.set(x, y, z, b.pick(Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_BRICKS,
-                                Blocks.CRACKED_DEEPSLATE_BRICKS, Blocks.DEEPSLATE_TILES));
+                        b.set(x, y, z, stoneBrick(r));
+                    }
+                    if (y > 2 && r.nextInt(12) == 0) { // выступающий камень
+                        int ox = edgeX ? Integer.signum(x) : 0;
+                        int oz = edgeZ ? Integer.signum(z) : 0;
+                        b.set(x + ox, y, z + oz, Blocks.STONE_BRICK_SLAB.defaultBlockState()
+                                .setValue(SlabBlock.TYPE, r.nextBoolean() ? SlabType.TOP : SlabType.BOTTOM));
                     }
                 }
             }
         }
-        // Перекрытия этажей и крыша
-        b.fill(-3, 6, -3, 3, 6, 3, Blocks.DARK_OAK_PLANKS);
-        b.fill(-3, 12, -3, 3, 12, 3, Blocks.DARK_OAK_PLANKS);
-        b.fill(-4, 18, -4, 4, 18, 4, Blocks.DEEPSLATE_TILES);
+        // Вход и окна-щели
+        b.air(0, 1, -3, 0, 2, -3);
+        b.set(0, 1, -4, stairs(Blocks.STONE_BRICK_STAIRS, Direction.SOUTH));
+        b.set(0, 5, -3, Blocks.AIR);
+        b.set(3, 9, 0, Blocks.AIR);
+        b.set(-3, 9, 1, Blocks.AIR);
+        b.set(-3, 17, -1, Blocks.AIR);
+
+        // Деревянная надстройка спереди и справа (как на фото)
+        for (int y = 12; y <= 18; y++) {
+            for (int i = -4; i <= 4; i++) {
+                boolean post = i == -4 || i == 4 || i == 0;
+                BlockState wall;
+                if (y == 12) {
+                    wall = Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
+                } else if (y == 18) {
+                    wall = Blocks.SPRUCE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+                } else if (post) {
+                    wall = log(Blocks.SPRUCE_LOG, Direction.Axis.Y);
+                } else if (y == 15 && (i == -2 || i == 2)) {
+                    wall = Blocks.SPRUCE_FENCE.defaultBlockState();
+                } else {
+                    wall = Blocks.SPRUCE_PLANKS.defaultBlockState();
+                }
+                b.set(i, y, -4, wall);   // спереди
+                b.set(4, y, i, wall);    // справа
+            }
+        }
+        // Леса: торчащие балки и столбы из забора
+        for (int y = 13; y <= 17; y++) {
+            b.set(-5, y, -5, Blocks.SPRUCE_FENCE);
+            b.set(5, y, 5, Blocks.SPRUCE_FENCE);
+        }
+        b.set(-4, 11, -2, log(Blocks.DARK_OAK_LOG, Direction.Axis.X));
+        b.set(-4, 11, 2, log(Blocks.DARK_OAK_LOG, Direction.Axis.X));
+        b.set(2, 19, -4, log(Blocks.DARK_OAK_LOG, Direction.Axis.Z));
+        b.air(-2, 13, -3, 2, 17, -3); // внутри надстройки - комната
+        b.air(3, 13, -2, 3, 17, 2);
+
+        // Карниз и зубцы: площадка 9x9 нависает над стенами
+        for (int i = -3; i <= 3; i++) {
+            b.set(i, 20, -4, stairsTop(Direction.SOUTH));
+            b.set(i, 20, 4, stairsTop(Direction.NORTH));
+            b.set(-4, 20, i, stairsTop(Direction.EAST));
+            b.set(4, 20, i, stairsTop(Direction.WEST));
+        }
+        b.fill(-4, 21, -4, 4, 21, 4, Blocks.STONE_BRICKS);
         for (int x = -4; x <= 4; x++) {
             for (int z = -4; z <= 4; z++) {
                 boolean edge = x == -4 || x == 4 || z == -4 || z == 4;
-                if (edge && (x + z) % 2 == 0) {
-                    b.set(x, 19, z, Blocks.DEEPSLATE_BRICK_WALL);
+                if (edge) {
+                    b.set(x, 21, z, stoneBrick(r));
+                    if ((x + z) % 2 == 0) {
+                        b.set(x, 22, z, stoneBrick(r));
+                        if (r.nextInt(3) == 0) {
+                            b.set(x, 23, z, stoneBrick(r));
+                        }
+                    }
                 }
             }
         }
-        b.standingLantern(0, 19, 0, true);
-        // Лестница сквозь все этажи
-        for (int y = 1; y <= 18; y++) {
-            b.set(0, y, 3, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.NORTH));
+        for (int i = 0; i < 7; i++) { // мох и обломки на верху
+            b.set(-3 + r.nextInt(7), 22, -3 + r.nextInt(7), r.nextBoolean() ? Blocks.MOSS_CARPET : Blocks.COBBLESTONE);
         }
-        // Вход и бойницы
-        b.air(0, 1, -4, 0, 2, -4);
-        for (int y : new int[]{3, 9, 15}) {
-            b.set(-4, y, 0, Blocks.IRON_BARS);
-            b.set(4, y, 0, Blocks.IRON_BARS);
-            b.set(0, y + 1, -4, Blocks.IRON_BARS);
+
+        // Этажи и лестница
+        b.fill(-2, 7, -2, 2, 7, 2, Blocks.SPRUCE_PLANKS);
+        b.fill(-2, 14, -2, 2, 14, 2, Blocks.SPRUCE_PLANKS);
+        for (int y = 1; y <= 21; y++) {
+            b.set(0, y, 2, Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.NORTH));
         }
 
         // Этаж 1: Бог, который видел
@@ -335,39 +386,50 @@ public final class GodUsArena {
         b.chain(-1, 3, 0, Direction.Axis.X);
         b.chain(1, 3, 0, Direction.Axis.X);
         b.set(0, 4, 0, Blocks.OBSERVER.defaultBlockState().setValue(ObserverBlock.FACING, Direction.NORTH));
-        b.wallSign(0, 1, -1, Direction.NORTH, Component.empty(), t("god.seeing.0"), t("god.seeing.1"), Component.empty());
-        b.chest(-3, 1, 3, Direction.EAST, LOOT_TOWER, false, LoreBooks.note("tower", 2));
-        b.hangingLantern(2, 5, -2, true);
+        b.chest(-2, 1, 2, Direction.EAST, LOOT_TOWER, false, LoreBooks.note("tower", 2));
+        b.hangingLantern(2, 6, -2, true);
 
         // Этаж 2: Бог, который молчал
-        b.set(0, 7, 0, Blocks.POLISHED_BLACKSTONE);
-        b.fill(0, 8, 0, 0, 9, 0, log(Blocks.QUARTZ_PILLAR, Direction.Axis.Y));
-        b.skull(0, 10, 0, Direction.NORTH, true);
-        b.candle(-1, 7, -1);
-        b.candle(1, 7, -1);
-        b.candle(-1, 7, 1);
-        b.candle(1, 7, 1);
-        b.wallSign(0, 7, -1, Direction.NORTH, Component.empty(), t("god.silent.0"), t("god.silent.1"), Component.empty());
-        b.chest(3, 7, 3, Direction.WEST, LOOT_TOWER, false);
-        b.hangingLantern(-2, 11, 2, true);
+        b.set(0, 8, 0, Blocks.POLISHED_BLACKSTONE);
+        b.fill(0, 9, 0, 0, 10, 0, log(Blocks.QUARTZ_PILLAR, Direction.Axis.Y));
+        b.skull(0, 11, 0, Direction.NORTH, true);
+        b.candle(-1, 8, -1);
+        b.candle(1, 8, -1);
+        b.candle(-1, 8, 1);
+        b.candle(1, 8, 1);
+        b.chest(2, 8, 2, Direction.WEST, LOOT_TOWER, false);
+        b.hangingLantern(-2, 13, -2, true);
 
         // Этаж 3: Бог, который ушёл (пустой постамент)
-        b.set(0, 13, 0, Blocks.POLISHED_BLACKSTONE);
-        b.wallSign(0, 13, -1, Direction.NORTH, Component.empty(), t("god.gone.0"), t("god.gone.1"), Component.empty());
-        b.blood(1, 13, 1);
-        b.chest(-3, 13, -3, Direction.EAST, LOOT_TOWER, false);
-        b.hangingLantern(2, 17, -2, true);
-        for (int i = 0; i < 6; i++) {
-            b.glyph(-3 + b.random.nextInt(7), 12, -3 + b.random.nextInt(3)); // символы в полу
-        }
-
-        hintSign(b, -2, -6, hint);
+        b.set(0, 15, 0, Blocks.POLISHED_BLACKSTONE);
+        b.blood(1, 15, 1);
+        b.chest(-2, 15, -2, Direction.EAST, LOOT_TOWER, false);
+        b.hangingLantern(2, 20, -2, true);
         b.finish();
+    }
+
+    private static Block stoneBrick(RandomSource r) {
+        int k = r.nextInt(20);
+        if (k < 11) {
+            return Blocks.STONE_BRICKS;
+        }
+        if (k < 15) {
+            return Blocks.CRACKED_STONE_BRICKS;
+        }
+        if (k < 19) {
+            return Blocks.MOSSY_STONE_BRICKS;
+        }
+        return Blocks.ANDESITE;
+    }
+
+    private static BlockState stairsTop(Direction facing) {
+        return Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, facing)
+                .setValue(StairBlock.HALF, Half.TOP);
     }
 
     // ================================================================== 3. Пирамида с выходом
 
-    private static void pyramid(Builder b) {
+    static void pyramid(Builder b) {
         b.clearSite(-15, -15, 15, 15, 16);
         for (int k = 0; k <= 11; k++) {
             int h = 11 - k;
@@ -415,14 +477,12 @@ public final class GodUsArena {
             b.glyph(4, 2, i);
             b.glyph(-4, 3, i);
         }
-        b.wallSign(0, 2, 3, Direction.NORTH, t("exit.0"), t("exit.1"), t("exit.2"), t("exit.3"));
 
         // Вход: колонны и лампы
         for (int x : new int[]{-2, 2}) {
             b.fill(x, 1, -13, x, 3, -13, Blocks.POLISHED_BLACKSTONE_WALL);
             b.standingLantern(x, 4, -13, true);
         }
-        b.standingSign(1, 1, -14, Direction.NORTH, t("pyramid.0"), t("pyramid.1"), t("pyramid.2"), Component.empty());
         b.finish();
     }
 
@@ -433,7 +493,7 @@ public final class GodUsArena {
 
     // ================================================================== 4. Колодец Молитв
 
-    private static void well(Builder b, Component hint) {
+    static void well(Builder b) {
         b.clearSite(-5, -5, 5, 5, 8);
         b.fill(-3, 0, -3, 3, 0, 3, Blocks.COBBLESTONE);
         b.fillMix(-2, -5, -2, 2, 1, 2, Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS);
@@ -460,14 +520,12 @@ public final class GodUsArena {
         b.candle(-3, 1, -3);
         b.candle(3, 1, 3);
         b.candle(-3, 1, 3);
-        b.standingSign(2, 1, -4, Direction.NORTH, t("well.0"), t("well.1"), t("well.2"), Component.empty());
-        hintSign(b, -2, -4, hint);
         b.finish();
     }
 
     // ================================================================== 5. Кладбище Верующих
 
-    private static void graveyard(Builder b, Component hint) {
+    static void graveyard(Builder b) {
         b.clearSite(-9, -8, 9, 8, 8);
         for (int x = -7; x <= 7; x++) {
             for (int z = -6; z <= 6; z++) {
@@ -513,14 +571,12 @@ public final class GodUsArena {
         b.blood(4, 1, 3);
         // Распятие в глубине
         b.crucifix(0, 1, 5, Direction.NORTH);
-        b.standingSign(2, 1, -7, Direction.NORTH, t("grave.0"), t("grave.1"), t("grave.2"), Component.empty());
-        hintSign(b, -2, -7, hint);
         b.finish();
     }
 
     // ================================================================== 6. Круг Веры
 
-    private static void circle(Builder b, Component hint) {
+    static void circle(Builder b) {
         b.clearSite(-9, -9, 9, 9, 10);
         for (int i = 0; i < 8; i++) {
             double a = i * Math.PI / 4.0;
@@ -555,14 +611,12 @@ public final class GodUsArena {
                 .setValue(com.divinedread.block.StoneCrossBlock.FACING, Direction.NORTH));
         b.blood(0, 1, -2);
         b.blood(1, 1, -3);
-        b.standingSign(0, 1, -4, Direction.NORTH, t("circle.0"), t("circle.1"), t("circle.2"), t("circle.3"));
-        hintSign(b, 3, -5, hint);
         b.finish();
     }
 
     // ================================================================== 7. Виселицы Сомнений
 
-    private static void gallows(Builder b, Component hint) {
+    static void gallows(Builder b) {
         b.clearSite(-8, -5, 8, 5, 10);
         b.fill(-6, 0, -2, 6, 0, 2, Blocks.COARSE_DIRT);
         for (int gx : new int[]{-4, 0, 4}) {
@@ -581,14 +635,12 @@ public final class GodUsArena {
         b.set(-5, 1, 2, log(Blocks.HAY_BLOCK, Direction.Axis.Z));
         b.standingLantern(6, 1, -2, false);
         b.chest(6, 1, 2, Direction.WEST, LOOT_GALLOWS, false, LoreBooks.note("gallows", 2));
-        b.standingSign(0, 1, -3, Direction.NORTH, t("gallows.0"), t("gallows.1"), t("gallows.2"), Component.empty());
-        hintSign(b, -3, -4, hint);
         b.finish();
     }
 
     // ================================================================== 8. Пустой Трон
 
-    private static void throne(Builder b, Component hint) {
+    static void throne(Builder b) {
         b.clearSite(-7, -9, 7, 9, 12);
         b.fill(-4, 1, -3, 4, 1, 6, Blocks.POLISHED_BLACKSTONE_BRICKS);
         for (int x = -4; x <= 4; x++) {
@@ -624,8 +676,6 @@ public final class GodUsArena {
         }
         b.lectern(-2, 2, 0, Direction.EAST, LoreBooks.note("throne", 3));
         b.chest(2, 2, 5, Direction.WEST, LOOT_THRONE, false);
-        b.standingSign(3, 1, -6, Direction.NORTH, t("throne.0"), t("throne.1"), t("throne.2"), Component.empty());
-        hintSign(b, -3, -6, hint);
         b.finish();
     }
 
@@ -696,12 +746,15 @@ public final class GodUsArena {
                 b.chain(1, 2, 0, Direction.Axis.Y);
                 b.blood(1, 1, 0);
             }
-            case 7 -> { // табличка с шёпотом
-                b.air(0, 1, 0, 0, 2, 0);
-                int line = b.random.nextInt(6);
-                b.standingSign(0, 1, 0, Direction.from2DDataValue(b.random.nextInt(4)),
-                        t("whisper." + line + ".0"), t("whisper." + line + ".1"), t("whisper." + line + ".2"),
-                        Component.empty());
+            case 7 -> { // пятно гравия и песка, как в старых версиях
+                for (int i = 0; i < 9; i++) {
+                    int x = b.random.nextInt(5) - 2;
+                    int z = b.random.nextInt(5) - 2;
+                    b.set(x, 0, z, b.random.nextBoolean() ? Blocks.GRAVEL : Blocks.SAND);
+                }
+                b.air(-2, 1, -2, 2, 2, 2);
+                b.set(0, 1, 0, Blocks.DEAD_BUSH);
+                b.set(0, 0, 0, Blocks.SAND);
             }
             default -> { // потухший костёр
                 b.air(-1, 1, -1, 1, 2, 1);

@@ -2,6 +2,8 @@ package com.divinedread.registry;
 
 import com.divinedread.DivineDread;
 import com.divinedread.block.AltarBlock;
+import com.divinedread.block.ChoirExitBlock;
+import com.divinedread.block.WardrobeBlock;
 import com.divinedread.block.CrucifixBlock;
 import com.divinedread.block.DecalBlock;
 import com.divinedread.block.FootprintBlock;
@@ -104,6 +106,34 @@ public final class ModBlocks {
                     .pushReaction(PushReaction.BLOCK)
                     .sound(SoundType.AMETHYST)
                     .lightLevel(state -> 15)));
+
+    /** Могильная земля: под ней гроб. Копается лопатой, иногда отдаёт кости и мелочь. */
+    public static final RegistryObject<Block> GRAVE_SOIL = BLOCKS.register("grave_soil",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.DIRT)
+                    .strength(0.6F)
+                    .sound(SoundType.ROOTED_DIRT)));
+
+    /** Шкаф, чтобы прятаться от Filler. */
+    public static final RegistryObject<Block> WARDROBE = BLOCKS.register("wardrobe",
+            () -> new WardrobeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .instrument(NoteBlockInstrument.BASS)
+                    .strength(2.5F)
+                    .noOcclusion()
+                    .sound(SoundType.WOOD)
+                    .ignitedByLava()));
+
+    public static final RegistryObject<Block> CHOIR_EXIT = BLOCKS.register("choir_exit",
+            () -> new ChoirExitBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GREEN)
+                    .strength(-1.0F, 3600000.0F)
+                    .noCollission()
+                    .noOcclusion()
+                    .noLootTable()
+                    .pushReaction(PushReaction.BLOCK)
+                    .sound(SoundType.AMETHYST)
+                    .lightLevel(state -> 12)));
 
     private ModBlocks() {}
 }

@@ -601,26 +601,39 @@ def worldgen():
             },
         },
     })
-    fog = 0xC9C7C1
+    # Бета-стиль: яркая старая трава, голубое небо, облака. Пусто и тихо.
+    sky = 0x9EC1FF
+    structures = ['%s:god_us_%s' % (MOD, k) for k in
+                  ('pyramid', 'house', 'tower', 'well', 'graveyard', 'circle', 'gallows', 'throne', 'decoration')]
     write_json(os.path.join(DATA, 'worldgen', 'biome', 'god_us.json'), {
         'has_precipitation': False,
-        'temperature': 0.6,
+        'temperature': 0.7,
         'downfall': 0.0,
         'effects': {
-            'sky_color': fog, 'fog_color': fog,
-            'water_color': 0x4B5A63, 'water_fog_color': 0x2A3238,
-            'grass_color': 0x8E9A7E, 'foliage_color': 0x89937A,
-            'ambient_sound': '%s:god_us.drone' % MOD,
+            'sky_color': sky, 'fog_color': 0xC0D8FF,
+            'water_color': 0x3F76E4, 'water_fog_color': 0x050533,
+            'grass_color': 0x7BC44F, 'foliage_color': 0x5BB534,
             'mood_sound': {'sound': 'minecraft:ambient.cave', 'tick_delay': 6000,
                            'block_search_extent': 8, 'offset': 2.0},
-            'particle': {'options': {'type': 'minecraft:white_ash'}, 'probability': 0.004},
         },
         'spawners': {},
         'spawn_costs': {},
         'carvers': {},
+        # постройки после деревьев (TOP_LAYER_MODIFICATION), чтобы расчищать место под себя
         'features': [[], [], [], [], [], [], [], [], [],
-                     ['%s:god_us_pale_tree' % MOD, '%s:god_us_dark_tree' % MOD]],
+                     ['%s:god_us_pale_tree' % MOD, '%s:god_us_dark_tree' % MOD], structures],
     })
+
+    # Постройки God Us: случайно и редко, пирамида - заметно чаще (chance = 1 на столько чанков)
+    rarity = {'pyramid': 26, 'house': 85, 'tower': 95, 'well': 85, 'graveyard': 95, 'circle': 85,
+              'gallows': 95, 'throne': 130, 'decoration': 5}
+    for kind, chance in rarity.items():
+        name = 'god_us_' + kind
+        write_json(os.path.join(DATA, 'worldgen', 'configured_feature', name + '.json'),
+                   {'type': '%s:%s' % (MOD, name), 'config': {}})
+        write_json(os.path.join(DATA, 'worldgen', 'placed_feature', name + '.json'),
+                   {'feature': '%s:%s' % (MOD, name),
+                    'placement': [{'type': 'minecraft:rarity_filter', 'chance': chance}, {'type': 'minecraft:biome'}]})
 
     def tree(log, leaves, trunk, foliage):
         return {
@@ -645,14 +658,15 @@ def worldgen():
         }
 
     cf = os.path.join(DATA, 'worldgen', 'configured_feature')
+    # Деревья как в бете: дуб с круглой кроной (основной) и берёза
     write_json(os.path.join(cf, 'god_us_pale_tree.json'), tree(
-        'minecraft:birch_log', 'minecraft:birch_leaves',
-        {'type': 'minecraft:straight_trunk_placer', 'base_height': 9, 'height_rand_a': 4, 'height_rand_b': 2},
+        'minecraft:oak_log', 'minecraft:oak_leaves',
+        {'type': 'minecraft:straight_trunk_placer', 'base_height': 4, 'height_rand_a': 2, 'height_rand_b': 0},
         {'type': 'minecraft:blob_foliage_placer', 'radius': 2, 'offset': 0, 'height': 3}))
     write_json(os.path.join(cf, 'god_us_dark_tree.json'), tree(
-        'minecraft:dark_oak_log', 'minecraft:dark_oak_leaves',
-        {'type': 'minecraft:straight_trunk_placer', 'base_height': 7, 'height_rand_a': 3, 'height_rand_b': 0},
-        {'type': 'minecraft:spruce_foliage_placer', 'radius': 2, 'offset': 0, 'trunk_height': 2}))
+        'minecraft:birch_log', 'minecraft:birch_leaves',
+        {'type': 'minecraft:straight_trunk_placer', 'base_height': 5, 'height_rand_a': 2, 'height_rand_b': 0},
+        {'type': 'minecraft:blob_foliage_placer', 'radius': 2, 'offset': 0, 'height': 3}))
 
     def placed(feature, modifiers):
         return {'feature': feature, 'placement': modifiers + [
@@ -661,7 +675,7 @@ def worldgen():
             {'type': 'minecraft:biome'},
             {'type': 'minecraft:block_predicate_filter',
              'predicate': {'type': 'minecraft:would_survive',
-                           'state': {'Name': 'minecraft:birch_sapling', 'Properties': {'stage': '0'}}}},
+                           'state': {'Name': 'minecraft:oak_sapling', 'Properties': {'stage': '0'}}}},
         ]}
 
     pf = os.path.join(DATA, 'worldgen', 'placed_feature')

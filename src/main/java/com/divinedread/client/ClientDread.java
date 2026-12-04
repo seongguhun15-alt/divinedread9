@@ -77,16 +77,50 @@ public final class ClientDread {
     }
 
     static void playMusic(boolean on) {
+        playMusic(on ? com.divinedread.network.DreadPacket.MUSIC_ARRIVAL : 0);
+    }
+
+    /** 0 - тишина, MUSIC_ARRIVAL - Arrival, MUSIC_GOD_US - музыка God Us (длина = таймер). */
+    static void playMusic(int track) {
         Minecraft mc = Minecraft.getInstance();
         if (music != null) {
             mc.getSoundManager().stop(music);
             music = null;
         }
-        if (on) {
+        if (track != 0) {
             mc.getMusicManager().stopPlaying();
-            music = global(ModSounds.ARRIVAL.get(), 1.0F);
+            music = global(track == com.divinedread.network.DreadPacket.MUSIC_GOD_US
+                    ? ModSounds.GOD_US_MUSIC.get() : ModSounds.ARRIVAL.get(), 1.0F);
             mc.getSoundManager().play(music);
         }
+    }
+
+    // ------------------------------------------------------------------ измерение Хора и переходы
+    static int noise = -1;
+    static boolean hidden;
+    static int fillerScare;
+    static final int FILLER_SCARE_LENGTH = 26;
+    static int fadeTicks;
+    static int fadeLength = 1;
+
+    public static int noise() {
+        return noise;
+    }
+
+    public static boolean hidden() {
+        return hidden;
+    }
+
+    public static int fillerScare() {
+        return fillerScare;
+    }
+
+    public static float fade(float partialTick) {
+        if (fadeTicks <= 0) {
+            return 0.0F;
+        }
+        float t = 1.0F - (fadeTicks - partialTick) / fadeLength; // 0 -> 1 -> назад
+        return t < 0.6F ? Mth.clamp(t / 0.6F, 0.0F, 1.0F) : Mth.clamp((1.0F - t) / 0.4F, 0.0F, 1.0F);
     }
 
     static void startScare() {
@@ -102,6 +136,10 @@ public final class ClientDread {
     }
 
     static void reset() {
+        noise = -1;
+        hidden = false;
+        fillerScare = 0;
+        fadeTicks = 0;
         atmosphereOn = false;
         atmosphere = 0.0F;
         prevAtmosphere = 0.0F;
@@ -137,6 +175,12 @@ public final class ClientDread {
         }
         if (scareTicks > 0) {
             scareTicks--;
+        }
+        if (fillerScare > 0) {
+            fillerScare--;
+        }
+        if (fadeTicks > 0) {
+            fadeTicks--;
         }
         if (atmosphere > 0.01F && mc.level.dimension() == Level.OVERWORLD) {
             spawnRain(mc.level, mc.player, atmosphere);
@@ -174,8 +218,10 @@ public final class ClientDread {
         }
         boolean sky = event.getMode() == FogRenderer.FogMode.FOG_SKY;
         if (inGodUs()) {
-            event.setNearPlaneDistance(sky ? 0.0F : 2.0F);
-            event.setFarPlaneDistance(Math.min(event.getFarPlaneDistance(), sky ? 20.0F : 72.0F));
+            // Близкий туман, как на малой дальности прорисовки в бете
+            float far = Math.min(event.getFarPlaneDistance(), 112.0F);
+            event.setNearPlaneDistance(sky ? 0.0F : far * 0.25F);
+            event.setFarPlaneDistance(far);
             event.setCanceled(true);
             return;
         }

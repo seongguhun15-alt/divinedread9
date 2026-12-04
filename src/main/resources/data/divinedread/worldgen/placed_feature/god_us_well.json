@@ -1,0 +1,12 @@
+{
+  "feature": "divinedread:god_us_well",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 85
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

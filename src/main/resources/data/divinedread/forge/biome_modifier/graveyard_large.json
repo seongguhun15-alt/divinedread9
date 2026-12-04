@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#divinedread:has_abandoned_chapel",
+  "features": "divinedread:graveyard_large",
+  "step": "surface_structures"
+}

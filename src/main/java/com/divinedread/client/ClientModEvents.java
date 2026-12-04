@@ -2,6 +2,10 @@ package com.divinedread.client;
 
 import com.divinedread.DivineDread;
 import com.divinedread.client.particle.FaintRainParticle;
+import com.divinedread.client.render.ChoirMemberModel;
+import com.divinedread.client.render.ChoirMemberRenderer;
+import com.divinedread.client.render.FillerModel;
+import com.divinedread.client.render.FillerRenderer;
 import com.divinedread.client.render.GodUsEffects;
 import com.divinedread.client.render.HollowGodModel;
 import com.divinedread.client.render.HollowGodRenderer;
@@ -20,11 +24,15 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.HOLLOW_GOD.get(), HollowGodRenderer::new);
+        event.registerEntityRenderer(ModEntities.CHOIR_MEMBER.get(), ChoirMemberRenderer::new);
+        event.registerEntityRenderer(ModEntities.FILLER.get(), FillerRenderer::new);
     }
 
     @SubscribeEvent
     public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(HollowGodModel.LAYER, HollowGodModel::createBodyLayer);
+        event.registerLayerDefinition(ChoirMemberModel.LAYER, ChoirMemberModel::createBodyLayer);
+        event.registerLayerDefinition(FillerModel.LAYER, FillerModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -35,6 +43,9 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("god_us_timer", DreadOverlays::renderTimer);
+        event.registerAboveAll("choir_noise", DreadOverlays::renderNoise);
+        event.registerAboveAll("transition_fade", DreadOverlays::renderFade);
+        event.registerAboveAll("filler_scare", DreadOverlays::renderFillerScare);
         event.registerAboveAll("hollow_god_scare", DreadOverlays::renderScare);
     }
 

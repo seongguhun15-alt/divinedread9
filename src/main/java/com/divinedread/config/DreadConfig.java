@@ -11,8 +11,14 @@ public final class DreadConfig {
     public static final ForgeConfigSpec.IntValue MAX_MINUTES;
     public static final ForgeConfigSpec.BooleanValue IN_CREATIVE;
     public static final ForgeConfigSpec.BooleanValue BREAK_BLOCKS;
-    public static final ForgeConfigSpec.IntValue TRIAL_SECONDS;
     public static final ForgeConfigSpec.BooleanValue DELETE_WORLD;
+    public static final ForgeConfigSpec.BooleanValue CROSSES_ENABLED;
+    public static final ForgeConfigSpec.IntValue CROSSES_MIN_MINUTES;
+    public static final ForgeConfigSpec.IntValue CROSSES_MAX_MINUTES;
+    public static final ForgeConfigSpec.BooleanValue CHOIR_ENABLED;
+    public static final ForgeConfigSpec.IntValue CHOIR_MIN_MINUTES;
+    public static final ForgeConfigSpec.IntValue CHOIR_MAX_MINUTES;
+    public static final ForgeConfigSpec.BooleanValue OLD_TEXTURES;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -30,12 +36,24 @@ public final class DreadConfig {
         b.pop();
 
         b.push("god_us");
-        TRIAL_SECONDS = b.comment("Сколько секунд даётся на поиск выхода (по умолчанию 2:50).")
-                .defineInRange("trial_seconds", 170, 10, 3600);
         DELETE_WORLD = b.comment(
                         "Удалять одиночный мир, если Он поймал игрока в God Us.",
                         "ВНИМАНИЕ: мир удаляется безвозвратно. На сервере вместо этого игрок теряет инвентарь и умирает.")
                 .define("delete_world", true);
+        b.pop();
+
+        b.push("events");
+        CROSSES_ENABLED = b.comment("Кресты появляются рядом с игроком.").define("crosses", true);
+        CROSSES_MIN_MINUTES = b.defineInRange("crosses_min_minutes", 8, 1, 10000);
+        CROSSES_MAX_MINUTES = b.defineInRange("crosses_max_minutes", 20, 1, 10000);
+        CHOIR_ENABLED = b.comment("Большой крест и хоровод из семи безликих, потом измерение Хора.").define("choir", true);
+        CHOIR_MIN_MINUTES = b.defineInRange("choir_min_minutes", 60, 1, 10000);
+        CHOIR_MAX_MINUTES = b.defineInRange("choir_max_minutes", 120, 1, 10000);
+        b.pop();
+
+        b.push("client");
+        OLD_TEXTURES = b.comment("Включать старые текстуры Minecraft (Programmer Art) при запуске игры.")
+                .define("old_textures", true);
         b.pop();
         SPEC = b.build();
     }

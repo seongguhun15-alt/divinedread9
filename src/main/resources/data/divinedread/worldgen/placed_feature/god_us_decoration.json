@@ -1,0 +1,12 @@
+{
+  "feature": "divinedread:god_us_decoration",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 5
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

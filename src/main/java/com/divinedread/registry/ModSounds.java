@@ -18,6 +18,13 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> DRONE = register("god_us.drone");
     public static final RegistryObject<SoundEvent> CLOCK = register("god_us.clock");
     public static final RegistryObject<SoundEvent> EXIT = register("god_us.exit");
+    /** Музыка God Us: длится ровно столько, сколько таймер. */
+    public static final RegistryObject<SoundEvent> GOD_US_MUSIC = register("god_us.music");
+    public static final RegistryObject<SoundEvent> CHOIR_CHANT = register("choir.chant");
+    public static final RegistryObject<SoundEvent> BUNKER_HUM = register("choir.hum");
+    public static final RegistryObject<SoundEvent> FILLER_STEP = register("filler.step");
+    public static final RegistryObject<SoundEvent> FILLER_NOTICE = register("filler.notice");
+    public static final RegistryObject<SoundEvent> FILLER_SCREAM = register("filler.scream");
 
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(DivineDread.id(name)));

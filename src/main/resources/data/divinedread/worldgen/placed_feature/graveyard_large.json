@@ -1,0 +1,12 @@
+{
+  "feature": "divinedread:graveyard_large",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 260
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

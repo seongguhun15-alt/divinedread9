@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cross",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "cross": "divinedread:block/choir_exit",
+    "particle": "divinedread:block/choir_exit"
+  }
+}

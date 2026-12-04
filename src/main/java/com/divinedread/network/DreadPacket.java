@@ -12,8 +12,10 @@ import java.util.function.Supplier;
 public record DreadPacket(int kind, int value) {
     /** value: 1 = включить пасмурную атмосферу, 0 = выключить. */
     public static final int ATMOSPHERE = 0;
-    /** value: 1 = играть музыку Arrival, 0 = остановить. */
+    /** value: MUSIC_ARRIVAL, MUSIC_GOD_US или 0 = остановить. */
     public static final int MUSIC = 1;
+    public static final int MUSIC_ARRIVAL = 1;
+    public static final int MUSIC_GOD_US = 2;
     /** value: оставшиеся тики таймера God Us, -1 = скрыть таймер. */
     public static final int TIMER = 2;
     /** value: 1 = Он вышел на охоту в God Us. */
@@ -22,6 +24,14 @@ public record DreadPacket(int kind, int value) {
     public static final int SCARE = 4;
     /** value: id сущности Пустого Бога; камера летит к его лицу. */
     public static final int SCARE_3D = 5;
+    /** value: громкость игрока 0..100 в измерении Хора, -1 = скрыть шкалу. */
+    public static final int NOISE = 6;
+    /** value: 1 = игрок спрятан в шкафу. */
+    public static final int HIDDEN = 7;
+    /** Filler поймал: плоский скример. */
+    public static final int FILLER_SCARE = 8;
+    /** value: тики затемнения экрана (переходы между мирами). */
+    public static final int FADE = 9;
 
     public static final int SCARE_TAKEN = 0;
     public static final int SCARE_DOOM_DELETE = 1;
